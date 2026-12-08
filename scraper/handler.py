@@ -49,6 +49,9 @@ def run(event, context):
                 "latitude": source.latitude,
                 "longitude": source.longitude
             }
+            # kept even if the fetch fails, since older times may stay on the page
+            if getattr(source, "attribution", None):
+                response["masjids"][source.name]["attribution"] = source.attribution
             # Submit the thread to the executor which will be run immediately
             futures.append(executor.submit(process_source, source))
 

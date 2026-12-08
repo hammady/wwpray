@@ -3,8 +3,7 @@ from .bases import MasjidBoxSource
 class DarFoundationSource(MasjidBoxSource):
     def __init__(self):
         super().__init__(
-            apikey="JejYcMS7hsOsZTPDk2ZhKOAlW9IyQ6Px",
-            masjidbox_id="dar-foundation",
+            masjid_id="msj_z2kl8o7p65",
             timezone="America/Toronto"
         )
         self.name = "DarFoundation"

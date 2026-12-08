@@ -134,6 +134,18 @@ Running the above will automatically add `serverless-python-requirements` to `pl
 sls invoke --function cronHandler --stage prod --aws-profile personal
 ```
 
+### Masjidbox sources
+
+Sources built on `MasjidBoxSource` use the official
+[Masjidbox API](https://hub.masjidbox.com). Create a project in the
+[console](https://hub.masjidbox.com/console), then set its secret key:
+
+- locally: `export MASJIDBOX_API_KEY=mbx_sk_live_...`
+- for deployments: a `MASJIDBOX_API_KEY` repository secret on GitHub
+
+To add a masjid, find its `msj_...` id with
+`GET https://hub.masjidbox.com/v1/masjids/search?q=<name>`.
+
 ### Testing sources locally
 
 ```bash
