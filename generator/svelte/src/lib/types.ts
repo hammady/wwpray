@@ -22,6 +22,13 @@ export type TIqama = {
 	seconds_since_midnight_utc: number | null;
 };
 
+export type TAttribution = {
+	text: string;
+	url: string;
+	report_url: string;
+	claim_url?: string;
+};
+
 export interface IMasjid {
 	iqamas: Record<string, TIqama>;
 	jumas: string[];
@@ -32,6 +39,7 @@ export interface IMasjid {
 	last_updated: string;
 	latitude?: number;
 	longitude?: number;
+	attribution?: TAttribution;
 }
 
 export type TMasjidsJSON = {

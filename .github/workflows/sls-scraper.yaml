@@ -51,3 +51,4 @@ jobs:
             --verbose
         env:
           ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
+          MASJIDBOX_API_KEY: ${{ secrets.MASJIDBOX_API_KEY }}
