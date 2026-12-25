@@ -21,7 +21,6 @@ class MasjidBoxSource(Source):
         # shown on the website next to the times
         self.attribution = {
             "text": "Prayer times provided by Masjidbox",
-            "short_text": "Times: Masjidbox",
             "url": "https://masjidbox.com",
             "report_url": f"https://hub.masjidbox.com/report/{masjid_id}",
         }
