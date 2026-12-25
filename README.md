@@ -21,7 +21,7 @@ Subscribers are stored in Amazon SES as contacts with a separate topic for each 
 
 ## Subscriber dashboard
 
-The notifier service also runs an hourly function that counts the subscribers of each masjid and the unique contacts, and publishes the counts (never the addresses) as CloudWatch metrics. They are charted over time in the `wwpray-subscribers-prod` CloudWatch dashboard. History starts when the function is first deployed.
+The notifier service also runs a daily function that counts the subscribers of each masjid and the unique contacts, and publishes the counts (never the addresses) as CloudWatch metrics. They are charted over time in the `wwpray-subscribers-prod` CloudWatch dashboard. History starts when the function is first deployed.
 
 To print the current counts without publishing them:
 ```bash

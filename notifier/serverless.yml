@@ -84,7 +84,7 @@ functions:
     events:
       # The SES contact list is shared by all stages, so only prod records it
       - schedule:
-          rate: rate(1 hour)
+          rate: rate(1 day)
           enabled: ${param:event_enabled}
 
 plugins:
@@ -151,7 +151,7 @@ resources:
                   "region": "${aws:region}",
                   "view": "singleValue",
                   "stat": "Maximum",
-                  "period": 3600,
+                  "period": 86400,
                   "metrics": [
                     [
                       "${self:custom.metric_namespace}",
@@ -189,7 +189,7 @@ resources:
                   "region": "${aws:region}",
                   "view": "timeSeries",
                   "stat": "Maximum",
-                  "period": 3600,
+                  "period": 86400,
                   "metrics": [
                     [
                       "${self:custom.metric_namespace}",
@@ -231,11 +231,11 @@ resources:
                   "region": "${aws:region}",
                   "view": "timeSeries",
                   "stat": "Maximum",
-                  "period": 3600,
+                  "period": 86400,
                   "metrics": [
                     [
                       {
-                        "expression": "SEARCH('{${self:custom.metric_namespace},Topic} MetricName=\"Subscribers\"', 'Maximum', 3600)",
+                        "expression": "SEARCH('{${self:custom.metric_namespace},Topic} MetricName=\"Subscribers\"', 'Maximum', 86400)",
                         "id": "topics"
                       }
                     ]
