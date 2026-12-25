@@ -8,12 +8,10 @@ export interface IToast {
 
 export interface ISubscribeArgs {
 	email: string;
-	topics: string[];
 }
 
 export interface ISubscribeResponse {
 	message: string;
-	topics: string[];
 }
 
 export type TIqama = {

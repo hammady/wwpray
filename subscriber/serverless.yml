@@ -32,7 +32,6 @@ provider:
         # Allow functions to manage contacts and send emails
         - Effect: Allow
           Action:
-            - 'ses:GetContactList'
             - 'ses:GetContact'
             - 'ses:UpdateContact'
             - 'ses:CreateContact'
@@ -59,19 +58,23 @@ resources:
       Properties:
         Template:
           TemplateName: ${param:email_template}
-          SubjectPart: "Subscription confirmation"
+          SubjectPart: "Confirm your WWPray subscription"
           TextPart: ''
           HtmlPart: |
-            Dear subscriber,<br/>
-            This is to confirm that you have subscribed to notifications of prayer time updates for the following:<br/>
-            <ol>
-                {{#each topics}}
-                <li>{{.}} Masjid</li>
-                {{/each}}
-            </ol>
+            Assalamu alaikum,<br/>
+            <p>
+            This address was entered on ${param:website_url} to get email alerts when iqama times change.
+            </p>
 
             <p>
-            To manage your subscriptions, please <a href="{{amazonSESUnsubscribeUrl}}">click here</a>.
+            To confirm, <a href="{{amazonSESUnsubscribeUrl}}">manage your subscriptions</a>,
+            turn on the masjids you want to follow and save.
+            You will not get any alerts until you do.
+            </p>
+
+            <p>
+            If you are already subscribed, your choices have not changed, and you can use the same link to update them.
+            If you did not ask for this, ignore this email.
             </p>
 
             <p>

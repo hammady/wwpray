@@ -1,0 +1,91 @@
+import datetime
+import json
+import os
+import unittest
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+import handler
+
+EMAIL = 'someone@example.com'
+
+
+class NotFoundException(Exception):
+    pass
+
+
+class BadRequestException(Exception):
+    pass
+
+
+def ago(**kwargs):
+    then = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(**kwargs)
+    return json.dumps({handler.WELCOMED_AT: then.isoformat()})
+
+
+@patch.dict(os.environ, {'CONTACT_LIST_NAME': 'list', 'EMAIL_FROM': 'from@example.com', 'EMAIL_TEMPLATE': 'template'})
+class SubscribeTest(unittest.TestCase):
+    def setUp(self):
+        self.ses = MagicMock()
+        self.ses.exceptions = SimpleNamespace(
+            NotFoundException=NotFoundException, BadRequestException=BadRequestException)
+
+    def subscribe(self, contact=None, params={'email': EMAIL}):
+        if contact is None:
+            self.ses.get_contact.side_effect = NotFoundException()
+        else:
+            self.ses.get_contact.return_value = contact
+        event = {'queryStringParameters': params, 'headers': {'accept': 'application/json'}}
+        with patch.object(handler, 'boto3_client', return_value=self.ses):
+            return handler.run(event, SimpleNamespace(function_name='test'))
+
+    def test_new_address_is_not_opted_in_to_anything(self):
+        response = self.subscribe(params={'email': EMAIL, 'topics': 'mnn'})
+        self.assertEqual(200, response['statusCode'])
+        self.ses.create_contact.assert_called_once_with(ContactListName='list', EmailAddress=EMAIL)
+        self.assertEqual([], self.ses.update_contact.call_args.kwargs['TopicPreferences'])
+        self.assertNotIn('TopicName', self.ses.send_email.call_args.kwargs['ListManagementOptions'])
+        self.ses.send_email.assert_called_once()
+
+    def test_subscriber_keeps_choices(self):
+        preferences = [{'TopicName': 'mnn', 'SubscriptionStatus': 'OPT_IN'}]
+        self.subscribe({'TopicPreferences': preferences, 'UnsubscribeAll': False})
+        self.ses.create_contact.assert_not_called()
+        self.ses.send_email.assert_called_once()
+        self.assertEqual(preferences, self.ses.update_contact.call_args.kwargs['TopicPreferences'])
+
+    def test_unsubscribed_from_all_stays_opted_out_of_every_topic(self):
+        self.subscribe({'TopicPreferences': [{'TopicName': 'mnn', 'SubscriptionStatus': 'OPT_IN'}],
+                        'UnsubscribeAll': True})
+        for update in self.ses.update_contact.call_args_list:
+            self.assertEqual([{'TopicName': 'mnn', 'SubscriptionStatus': 'OPT_OUT'}],
+                             update.kwargs['TopicPreferences'])
+        # unsubscribe-all is lifted before sending, or SES would bounce the email
+        calls = [name for name, _, _ in self.ses.method_calls]
+        self.assertLess(calls.index('update_contact'), calls.index('send_email'))
+
+    def test_one_email_per_day(self):
+        recent = self.subscribe({'AttributesData': ago(hours=23)})
+        self.ses.send_email.assert_not_called()
+        self.ses.update_contact.assert_not_called()
+        old = self.subscribe({'AttributesData': ago(hours=25)})
+        self.ses.send_email.assert_called_once()
+        self.assertEqual(recent['body'], old['body'])
+
+    def test_failed_send_can_be_retried(self):
+        self.ses.send_email.side_effect = RuntimeError()
+        with self.assertRaises(RuntimeError):
+            self.subscribe()
+        self.ses.update_contact.assert_not_called()
+
+    def test_invalid_email(self):
+        self.ses.create_contact.side_effect = BadRequestException()
+        self.assertEqual(400, self.subscribe()['statusCode'])
+        self.ses.send_email.assert_not_called()
+
+    def test_missing_email(self):
+        self.assertEqual(400, self.subscribe(params=None)['statusCode'])
+
+
+if __name__ == '__main__':
+    unittest.main()
