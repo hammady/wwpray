@@ -19,6 +19,16 @@ The application is built using serverless components on AWS:
 
 Subscribers are stored in Amazon SES as contacts with a separate topic for each masjid. The email notification contains a link in the footer to unsubscribe from the notifications. The link target is handled by SES and allows the user to opt in/out from any topic. The subscription form target adds the user as a new/updated contact to the corresponding topic in Amazon SES. Amazon SES only supports 1 contact list per AWS account and maximum of 20 topics which is good enough at a small scale. For a wider support of masjids, different deployment using separate AWS accounts will be required, unless subscriptions are handled differently.
 
+## Subscriber dashboard
+
+The notifier service also runs an hourly function that counts the subscribers of each masjid and the unique contacts, and publishes the counts (never the addresses) as CloudWatch metrics. They are charted over time in the `wwpray-subscribers-prod` CloudWatch dashboard. History starts when the function is first deployed.
+
+To print the current counts without publishing them:
+```bash
+cd notifier
+AWS_PROFILE=<profile> AWS_DEFAULT_REGION=us-east-1 python stats.py
+```
+
 ## Masjids database
 
 Each masjid has its own Python class which contains some metadata about the masjid and the code that scrapes its website. This is a simple approach that may be replaced in the future with a more sophisticated solution. To support a wider range of masjids, the code can be modified later to only operate on a subset of the masjids and deployed under different subdomains, where visitors will be typically interested in the masjids in their area.
