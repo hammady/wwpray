@@ -24,6 +24,8 @@ export type TIqama = {
 
 export type TAttribution = {
 	text: string;
+	// for narrow places such as a table cell
+	short_text?: string;
 	url: string;
 	report_url: string;
 	claim_url?: string;

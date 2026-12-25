@@ -121,6 +121,14 @@ resources:
                 {{/each}}
             </ol>
 
+            {{#if attribution}}
+            <p>
+            <a href="{{attribution.url}}">{{attribution.text}}</a> ·
+            <a href="{{attribution.report_url}}">Report an error</a>
+            {{#if attribution.claim_url}} · <a href="{{attribution.claim_url}}">Claim this masjid</a>{{/if}}
+            </p>
+            {{/if}}
+
             <p>
             To stop receiving these emails, or to subscribe to more masjids, please <a href="{{amazonSESUnsubscribeUrl}}">click here</a>.
             </p>

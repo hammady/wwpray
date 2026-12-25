@@ -7,6 +7,7 @@
 	import { goto } from '$app/navigation';
 	import PrayerTimeChanged from '$lib/components/app/PrayerTimeChanged.svelte';
 	import { filteredMasjids } from '$lib/stores/masjids';
+	import Attribution from '$lib/components/app/Attribution.svelte';
 
 	$: prayers = getSortedPrayers($filteredMasjids);
 
@@ -40,7 +41,7 @@
 				</tr>
 			</thead>
 			<tbody>
-				{#each ($clock, sortMasjidsForPrayer($filteredMasjids, prayer)) as [id, { display_name: name, iqamas, last_updated: lastUpdated }] (id)}
+				{#each ($clock, sortMasjidsForPrayer($filteredMasjids, prayer)) as [id, { display_name: name, iqamas, last_updated: lastUpdated, attribution }] (id)}
 					{@const isStale = Date.now() - new Date(lastUpdated + 'Z').getTime() > 86_400_000}
 					{@const rel = getIqamaRelativeTime(iqamas[prayer].seconds_since_midnight_utc, $clock)}
 					<tr
@@ -51,6 +52,7 @@
 					>
 						<td class="capitalize">
 							<a href={getMasjidRoute(id)}>{name}</a>
+							<Attribution {attribution} stacked />
 						</td>
 						<td>
 							<span class:line-through={i === 0 && rel?.isPast}>{iqamas[prayer].time}</span>

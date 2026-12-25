@@ -4,7 +4,7 @@ import calendar from 'dayjs/plugin/calendar';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import utc from 'dayjs/plugin/utc';
 import { PUBLIC_FEEDBACK_EMAIL } from '$env/static/public';
-import type { IMasjid, TPrayer } from './types';
+import type { IMasjid, TPrayer, TAttribution } from './types';
 import {
 	EDay,
 	EGroupBy,
@@ -312,3 +312,16 @@ export const getMasjidRoute = (id: string) => {
 
 /** Classname helpers */
 export { tw } from 'tail-cn';
+
+/** The links a data provider requires next to its times, in display order. */
+export const getAttributionLinks = (attribution: TAttribution | undefined) => {
+	if (!attribution) return [];
+	const links = [
+		{ label: attribution.text, url: attribution.url },
+		{ label: 'Report an error', url: attribution.report_url }
+	];
+	if (attribution.claim_url) {
+		links.push({ label: 'Claim this masjid', url: attribution.claim_url });
+	}
+	return links;
+};
