@@ -16,31 +16,24 @@ class WEICSource(HTMLSource):
     def parse(self):
         soup = super().parse()
 
-        tbody = soup.select_one("table.dptTimetable")
-        # In Ramadan 6 will succeed, otherwise 4 will succeed, so we try both
-        for start_row in [6, 4]:
-            try:
-                nested_rows = tbody.select_one(f"tr:nth-child({start_row})")
-                zuhr_spans = nested_rows.select("tr")[0].select("td.jamah > span")
-                if len(zuhr_spans) == 0:
-                    # today is not Friday, this is a single value
-                    zuhr_tag = nested_rows.select("tr")[0].select_one("td.jamah")
-                else:
-                    # today is Friday, jumas will be listed instead of Zuhr, take the first span
-                    zuhr_tag = zuhr_spans[0]
-
-                iqamas = self.generate_iqamas_output(
-                    [value.text.strip() for value in [
-                        tbody.select_one(f"tr:nth-child({start_row - 1}) > td.jamah"),
-                        zuhr_tag,
-                        nested_rows.select("tr")[1].select_one("td.jamah"),
-                        nested_rows.select("tr")[2].select_one("td.jamah"),
-                        nested_rows.select("tr")[3].select_one("td.jamah")
-                    ]]
-                )
-                break
-            except IndexError:
+        # Index the timetable rows by prayer name, so that extra rows (Sunrise,
+        # or additional ones during Ramadan) don't shift the prayers around
+        cells = {}
+        for row in soup.select("table.dptTimetable tr"):
+            name = row.select_one("th.prayerName")
+            cell = row.select_one("td.jamah")
+            if name is None or cell is None:
                 continue
+            # On Fridays the cell may list the jumas instead of a single Zuhr
+            # time, in which case take the first one
+            value = cell.select_one("span") or cell
+            cells[name.text.strip().lower()] = value.text.strip()
+
+        missing = [prayer for prayer in self._five_prayers if prayer not in cells]
+        if missing:
+            raise Exception(f"Iqama times not found for: {', '.join(missing)}")
+        iqamas = self.generate_iqamas_output(
+            [cells[prayer] for prayer in self._five_prayers])
 
         # Get the tbody after the h1 containing "Friday"
         tbody = soup.select_one("h1:-soup-contains('Friday')").find_next("table")
