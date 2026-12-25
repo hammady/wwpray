@@ -140,6 +140,7 @@ resources:
         DashboardBody: |
           {
             "start": "-P90D",
+            "periodOverride": "inherit",
             "widgets": [
               {
                 "type": "metric",
