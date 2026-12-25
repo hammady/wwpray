@@ -53,7 +53,7 @@ provider:
 functions:
   s3fileHandler:
     handler: handler.run
-    timeout: 15 # default is 6, TODO optimize later by doing requests in parallel
+    timeout: 300 # emails are sent one at a time, about 10 per second
     events:
       # Invoke Lambda function each time a new object is created in the bucket
       - s3:
