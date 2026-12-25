@@ -19,6 +19,9 @@ params:
     event_enabled: true
     send_all_to: ""
 
+custom:
+  metric_namespace: WWPray/Subscribers/${sls:stage}
+
 provider:
   name: aws
   runtime: python3.9
@@ -47,8 +50,17 @@ provider:
             - 'ses:UpdateContactList'
             - 'ses:CreateContactList'
             - 'ses:ListContacts'
+            - 'ses:ListSuppressedDestinations'
             - 'ses:SendTemplatedEmail'
           Resource: '*'
+        # Allow the stats function to publish subscriber counts
+        - Effect: Allow
+          Action:
+            - 'cloudwatch:PutMetricData'
+          Resource: '*'
+          Condition:
+            StringEquals:
+              'cloudwatch:namespace': ${self:custom.metric_namespace}
 
 functions:
   s3fileHandler:
@@ -64,6 +76,17 @@ functions:
             - suffix: scraped.json
           existing: true
           forceDeploy: true # to force deploy the s3 trigger on an existing bucket
+
+  subscriberStats:
+    handler: stats.run
+    timeout: 30
+    environment:
+      METRIC_NAMESPACE: ${self:custom.metric_namespace}
+    events:
+      # The SES contact list is shared by all stages, so only prod records it
+      - schedule:
+          rate: rate(1 day)
+          enabled: ${param:event_enabled}
 
 plugins:
   - serverless-python-requirements
@@ -109,3 +132,135 @@ resources:
             For feedback, please email <a href="mailto:${param:feedback_email}">${param:feedback_email}</a><br/>
             Proudly open-sourced on <a href="https://github.com/hammady/wwpray">Github</a><br/>
             </p>
+
+    SubscribersDashboard:
+      Type: AWS::CloudWatch::Dashboard
+      Properties:
+        DashboardName: wwpray-subscribers-${sls:stage}
+        DashboardBody: |
+          {
+            "start": "-P90D",
+            "widgets": [
+              {
+                "type": "metric",
+                "x": 0,
+                "y": 0,
+                "width": 24,
+                "height": 4,
+                "properties": {
+                  "title": "Now",
+                  "region": "${aws:region}",
+                  "view": "singleValue",
+                  "stat": "Maximum",
+                  "period": 86400,
+                  "metrics": [
+                    [
+                      "${self:custom.metric_namespace}",
+                      "UniqueSubscribers",
+                      {
+                        "label": "Reachable subscribers"
+                      }
+                    ],
+                    [
+                      "${self:custom.metric_namespace}",
+                      "BlockedSubscribers",
+                      {
+                        "label": "Blocked (bounced or complained)"
+                      }
+                    ],
+                    [
+                      "${self:custom.metric_namespace}",
+                      "TotalContacts",
+                      {
+                        "label": "Total contacts"
+                      }
+                    ],
+                    [
+                      "${self:custom.metric_namespace}",
+                      "UnsubscribedAll",
+                      {
+                        "label": "Unsubscribed from all"
+                      }
+                    ]
+                  ],
+                  "sparkline": true
+                }
+              },
+              {
+                "type": "metric",
+                "x": 0,
+                "y": 4,
+                "width": 24,
+                "height": 7,
+                "properties": {
+                  "title": "Contacts over time",
+                  "region": "${aws:region}",
+                  "view": "timeSeries",
+                  "stat": "Maximum",
+                  "period": 86400,
+                  "metrics": [
+                    [
+                      "${self:custom.metric_namespace}",
+                      "UniqueSubscribers",
+                      {
+                        "label": "Reachable subscribers"
+                      }
+                    ],
+                    [
+                      "${self:custom.metric_namespace}",
+                      "BlockedSubscribers",
+                      {
+                        "label": "Blocked (bounced or complained)"
+                      }
+                    ],
+                    [
+                      "${self:custom.metric_namespace}",
+                      "TotalContacts",
+                      {
+                        "label": "Total contacts"
+                      }
+                    ],
+                    [
+                      "${self:custom.metric_namespace}",
+                      "UnsubscribedAll",
+                      {
+                        "label": "Unsubscribed from all"
+                      }
+                    ]
+                  ],
+                  "yAxis": {
+                    "left": {
+                      "min": 0
+                    }
+                  }
+                }
+              },
+              {
+                "type": "metric",
+                "x": 0,
+                "y": 11,
+                "width": 24,
+                "height": 10,
+                "properties": {
+                  "title": "Subscribers per masjid",
+                  "region": "${aws:region}",
+                  "view": "timeSeries",
+                  "stat": "Maximum",
+                  "period": 86400,
+                  "metrics": [
+                    [
+                      {
+                        "expression": "SEARCH('{${self:custom.metric_namespace},Topic} MetricName=\"Subscribers\"', 'Maximum', 86400)",
+                        "id": "topics"
+                      }
+                    ]
+                  ],
+                  "yAxis": {
+                    "left": {
+                      "min": 0
+                    }
+                  }
+                }
+              }
+            ]
+          }
