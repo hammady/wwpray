@@ -1,6 +1,7 @@
 <script lang="ts">
 	import entries from 'lodash/entries';
 	import Divider from '../uikit/Divider.svelte';
+	import Attribution from './Attribution.svelte';
 	import SubscribeButton from './SubscribeButton.svelte';
 	import MasjidLastUpdated from './MasjidLastUpdated.svelte';
 	import PrayerTimeChanged from './PrayerTimeChanged.svelte';
@@ -11,7 +12,7 @@
 </script>
 
 <div class="w-full">
-	{#each $filteredMasjids as [name, { display_name: displayName, last_updated: lastUpdated, address, website, iqamas, jumas, latitude, longitude }], i}
+	{#each $filteredMasjids as [name, { display_name: displayName, last_updated: lastUpdated, address, website, iqamas, jumas, latitude, longitude, attribution }], i}
 		{@const isStale = Date.now() - new Date(lastUpdated + 'Z').getTime() > 86_400_000}
 		<h2>
 			<a target="_blank" href={website} id="masjid_{name}">
@@ -75,6 +76,7 @@
 					</tbody>
 				</table>
 			</div>
+			<Attribution {attribution} />
 			{#if i !== $filteredMasjids.length - 1}
 				<Divider />
 			{/if}

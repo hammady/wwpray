@@ -2,6 +2,7 @@
 	import { EGroupBy, GROUP_BY_ROUTES } from '$lib/constants';
 	import { filteredMasjids } from '$lib/stores/masjids';
 	import Divider from '../uikit/Divider.svelte';
+	import Attribution from './Attribution.svelte';
 	import MasjidLastUpdated from './MasjidLastUpdated.svelte';
 	import SubscribeButton from './SubscribeButton.svelte';
 	import { getIqamaRelativeTime } from '$lib/utils';
@@ -13,7 +14,7 @@
 
 {#if $filteredMasjids}
 	<div class="w-full">
-		{#each $filteredMasjids as [name, { display_name: displayName, jumas, jumas_seconds_since_midnight_utc: jumasSeconds, last_updated: lastUpdated, latitude, longitude }], i}
+		{#each $filteredMasjids as [name, { display_name: displayName, jumas, jumas_seconds_since_midnight_utc: jumasSeconds, last_updated: lastUpdated, latitude, longitude, attribution }], i}
 			{@const isStale = Date.now() - new Date(lastUpdated + 'Z').getTime() > 86_400_000}
 			<h2>
 				<a href="{GROUP_BY_ROUTES[EGroupBy.Masjid]}#masjid_{name}">
@@ -47,6 +48,7 @@
 						</li>
 					{/each}
 				</ul>
+				<Attribution {attribution} />
 				{#if i !== $filteredMasjids.length - 1}
 					<Divider />
 				{/if}

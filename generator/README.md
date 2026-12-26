@@ -123,3 +123,12 @@ The app will be available at **http://localhost:5173**.
 | `npm run preview` | Preview the production build locally |
 | `npm run check` | Type-check the Svelte/TypeScript code |
 | `npm run test:unit` | Run unit tests |
+
+## Masjidbox "Add a masjid" link
+
+The site links to Masjidbox's page for adding a missing masjid. For the addition
+to be credited to our project, create a **publishable** key (`mbx_pk_live_...`)
+in the [Masjidbox console](https://hub.masjidbox.com/console), allow the site's
+origin on it, and save it as the `MASJIDBOX_PUBLISHABLE_KEY` repository variable
+on GitHub. Never use the secret key here. Without a key the link still works,
+without credit.

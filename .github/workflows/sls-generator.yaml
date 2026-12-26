@@ -51,3 +51,5 @@ jobs:
             --region ${{ vars.AWS_REGION }} \
             --stage ${{ vars.SLSSTAGE }} \
             --verbose
+        env:
+          MASJIDBOX_PUBLISHABLE_KEY: ${{ vars.MASJIDBOX_PUBLISHABLE_KEY }}

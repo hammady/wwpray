@@ -116,6 +116,14 @@ resources:
             {{#each jumas}}
             - {{{this}}}
             {{/each}}
+            {{#if attribution}}
+
+            {{{attribution.text}}}: {{{attribution.url}}}
+            Report an error: {{{attribution.report_url}}}
+            {{#if attribution.claim_url}}
+            Claim this masjid: {{{attribution.claim_url}}}
+            {{/if}}
+            {{/if}}
 
             To stop receiving these emails, or to subscribe to more masjids, open this link:
             {{{amazonSESUnsubscribeUrl}}}
@@ -179,6 +187,13 @@ resources:
             <tr><td style="padding:10px 12px;border-top:1px solid #e5e6eb;"><strong>{{this}}</strong></td></tr>
             {{/each}}
             </table>
+            {{#if attribution}}
+            <p style="margin:16px 0 0;font-size:13px;color:#6b7280;">
+            <a href="{{attribution.url}}" style="color:#570df8;">{{attribution.text}}</a> ·
+            <a href="{{attribution.report_url}}" style="color:#570df8;">Report an error</a>{{#if attribution.claim_url}} ·
+            <a href="{{attribution.claim_url}}" style="color:#570df8;">Claim this masjid</a>{{/if}}
+            </p>
+            {{/if}}
             </td></tr>
             <tr><td style="padding:20px 24px;border-top:1px solid #e5e6eb;font-size:13px;line-height:1.6;color:#6b7280;">
             <p style="margin:0 0 12px;">To stop receiving these emails, or to subscribe to more masjids, please <a href="{{amazonSESUnsubscribeUrl}}" style="color:#570df8;">click here</a>.</p>
