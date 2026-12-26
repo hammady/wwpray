@@ -24,19 +24,20 @@
 	<div class="flex-1">
 		<a
 			href="/"
-			class="btn btn-ghost font-bold upper-case tracking-thin text-lg md:text-xl text-primary"
+			class="btn btn-ghost gap-2 flex-nowrap font-bold upper-case tracking-thin text-lg md:text-xl text-primary"
 		>
+			<img src="/favicon.svg" alt="" class="w-7 h-7 md:w-8 md:h-8" />
 			{APP_NAME_SHORT}
 		</a>
 	</div>
-	<div class="flex gap-4">
-		<div class="pl-6">
+	<div class="flex gap-4 min-w-0">
+		<div class="sm:pl-6">
 			{#if isJSEnabled}
 				<input
 					name="search"
 					type="text"
 					placeholder="Search for masjid"
-					class="input input-bordered focus:input-primary w-56 md:w-80 focus:border-none"
+					class="input input-bordered focus:input-primary w-32 min-[360px]:w-40 min-[390px]:w-48 sm:w-56 md:w-80 focus:border-none"
 					on:input={onSearch}
 				/>
 			{/if}
