@@ -23,6 +23,8 @@ provider:
     PUBLIC_FEEDBACK_EMAIL: ${param:feedback_email}
     # public by design: Masjidbox limits it to the site's origin
     PUBLIC_MASJIDBOX_PUBLISHABLE_KEY: ${env:MASJIDBOX_PUBLISHABLE_KEY, ''}
+    # optional, leave unset to show the subscription form without a CAPTCHA
+    PUBLIC_TURNSTILE_SITE_KEY: ${env:TURNSTILE_SITE_KEY, ''}
   iam:
     role:
       statements:

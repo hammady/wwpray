@@ -12,12 +12,25 @@ The application is built using serverless components on AWS:
 1. **Scraper**: A Lambda function triggered once daily and scrapes the prayer times from the masjid websites. The data is then stored in a JSON file in S3.
 1. **Notifier**: A Lambda function triggered as soon as a new JSON file is created (typically from the Scraper) and compares it to the previous JSON file. If there are any changes, it sends an email notification to the subscribers. Finally, it replaces the previous JSON file with the new one. Each masjid has its own list of subscribers.
 1. **Generator**: A Lambda function triggered as soon as a new JSON file is created (typically from the Notifier) and generates a static HTML site from it. The HTML site is then uploaded to S3 and served via CloudFront. The website lists all the masjids and their prayer times in a tabular format. It has a form to subscribe to notifications where it submits to the Subscriber Lambda function (see below).
-1. **Subscriber**: A Lambda function triggered when a user submits the subscription form which adds the user to the masjid's list of subscribers.
+1. **Subscriber**: A Lambda function triggered when a user submits the subscription form which adds the email address as a contact and sends it a welcome email, where its owner chooses the masjids to subscribe to (double opt-in).
 1. **Forwarder**: A Lambda function triggered when a user sends an email to the feedback email address. It forwards the feedback email to the admin.
 
 ## Email notifications
 
-Subscribers are stored in Amazon SES as contacts with a separate topic for each masjid. The email notification contains a link in the footer to unsubscribe from the notifications. The link target is handled by SES and allows the user to opt in/out from any topic. The subscription form target adds the user as a new/updated contact to the corresponding topic in Amazon SES. Amazon SES only supports 1 contact list per AWS account and maximum of 20 topics which is good enough at a small scale. For a wider support of masjids, different deployment using separate AWS accounts will be required, unless subscriptions are handled differently.
+Subscribers are stored in Amazon SES as contacts with a separate topic for each masjid. The email notification contains a link in the footer to unsubscribe from the notifications. The link target is handled by SES and allows the user to opt in/out from any topic. The subscription form only asks for an email address. Its target adds that address as a contact with no topic opted in, then sends a welcome email whose manage-subscriptions link is the only way to opt in, so that nobody can subscribe an address they do not own. An address gets at most one welcome email a day. Amazon SES only supports 1 contact list per AWS account and maximum of 20 topics which is good enough at a small scale. For a wider support of masjids, different deployment using separate AWS accounts will be required, unless subscriptions are handled differently.
+
+## Sign-up limit per IP address
+
+The subscriber accepts 5 sign-ups a day (UTC) from one IP address (one /64 network for IPv6), set by `signups_per_ip_per_day` in `subscriber/serverless.yml`. The counts are kept in a DynamoDB table and expire after a day. If a sign-up cannot be counted, it is refused with a 503.
+
+## CAPTCHA (optional)
+
+The subscription form can be protected with [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/). Create a widget for the site's domain, then set both:
+
+- `TURNSTILE_SITE_KEY` when deploying the generator (GitHub Actions variable), which shows the widget on the form
+- `TURNSTILE_SECRET_KEY` when deploying the subscriber (GitHub Actions secret), which makes the Lambda require it
+
+With neither set, the form works without a CAPTCHA. To turn it on, deploy the generator first and let it regenerate the site, then deploy the subscriber, otherwise sign-ups are rejected until the widget appears. Turn it off in the reverse order.
 
 ## Subscriber dashboard
 

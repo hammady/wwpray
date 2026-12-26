@@ -1,13 +1,23 @@
 <script lang="ts">
 	import { SUBSCRIPTION_SIDEOVER_ID } from '$lib/constants';
 	import { subscribeToMasjid } from '$lib/service';
-	import { masjidListElement } from '$lib/stores/elements';
-	import { filteredMasjids } from '$lib/stores/masjids';
 	import { toast } from '$lib/stores/toast';
-	import type { IMasjid } from '$lib/types';
-	import Spacer from '../uikit/Spacer.svelte';
+	import { TURNSTILE_SITE_KEY, renderTurnstile } from '$lib/turnstile';
+	import { onMount } from 'svelte';
 
 	export let sideInputElement: HTMLInputElement;
+
+	let turnstileElement: HTMLDivElement;
+	let turnstile: Awaited<ReturnType<typeof renderTurnstile>> | undefined;
+
+	onMount(async () => {
+		if (!TURNSTILE_SITE_KEY) return;
+		try {
+			turnstile = await renderTurnstile(turnstileElement);
+		} catch {
+			toast.error('Could not load the human verification, please reload the page');
+		}
+	});
 
 	// Progressive Enhancement
 	// Works in case JS is enabled, otherwise the form will be submitted normally
@@ -17,22 +27,23 @@
 		const form = e.target as HTMLFormElement;
 		const formData = new FormData(form);
 		const email = formData.get('email') as string;
-		const topics = formData.getAll('topics') as string[];
 
 		if (!email) {
 			toast.error('Please enter a valid email');
 			return;
 		}
 
-		if (!topics.length) {
-			toast.error('Please select at least one masjid');
+		const turnstileToken = turnstile?.getToken();
+		if (TURNSTILE_SITE_KEY && !turnstileToken) {
+			toast.error('Please complete the human verification');
 			return;
 		}
 
-		subscribeToMasjid({ email, topics });
+		subscribeToMasjid({ email, turnstileToken });
 
 		sideInputElement.checked = false;
 		form.reset();
+		turnstile?.reset();
 	};
 </script>
 
@@ -56,20 +67,12 @@
 			class="input input-bordered w-full"
 		/>
 	</div>
-	<Spacer size="lg" />
-	<label for="topics" class="label text-base font-medium">
-		<span>Which masjids do you want to subscribe to?</span>
-	</label>
-	<ul class="w-full mt-1" bind:this={$masjidListElement}>
-		{#each $filteredMasjids as [id, { display_name: name }]}
-			<li>
-				<label class="label justify-start cursor-pointer my-1">
-					<input {id} type="checkbox" name="topics" class="checkbox checkbox-primary" value={id} />
-					<span class="label-text">{name}</span>
-				</label>
-			</li>
-		{/each}
-	</ul>
+	<p class="text-sm">
+		We will email you a link where you choose your masjids. You get no alerts until you do.
+	</p>
+	{#if TURNSTILE_SITE_KEY}
+		<div class="min-h-[65px]" bind:this={turnstileElement}></div>
+	{/if}
 	<div class="mt-auto flex items-center gap-4">
 		<button class="btn btn-primary flex-[0.8]" type="submit"> Subscribe </button>
 		<label

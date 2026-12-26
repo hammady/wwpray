@@ -22,7 +22,7 @@
 				</a>
 			</h2>
 			<div class="not-prose mb-3">
-				<SubscribeButton {name} />
+				<SubscribeButton />
 			</div>
 
 			<MasjidLastUpdated {lastUpdated} />

@@ -106,7 +106,7 @@
 </SideOver>
 
 <ul
-	class="fixed inset-0 top-navbar left-1/2 -translate-x-1/2 translate-y-8 flex flex-col gap-4 z-[200] pointer-events-none"
+	class="fixed inset-x-0 top-navbar mx-auto w-full max-w-lg px-4 translate-y-8 flex flex-col gap-4 z-[200] pointer-events-none"
 >
 	{#each $toasts as toast (toast.id)}
 		<li class="pointer-events-auto" animate:flip>

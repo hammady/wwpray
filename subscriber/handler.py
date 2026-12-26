@@ -2,8 +2,12 @@ import os
 import datetime
 import logging
 import json
+import ipaddress
+from html import escape
+from urllib.request import urlopen
 from boto3 import client as boto3_client
-from urllib.parse import quote_plus, urlparse, parse_qs, urlunparse
+from botocore.config import Config
+from urllib.parse import quote_plus, urlencode, urlparse, parse_qs, urlunparse
 
 
 # set log level from environment variable, defaulting to WARNING
@@ -12,12 +16,72 @@ log_level = os.environ.get('LOG_LEVEL', 'WARNING').upper()
 logger = logging.getLogger(__name__)
 logger.setLevel(log_level)
 
+# contact attribute recording when the welcome email was last sent
+WELCOMED_AT = 'welcomed_at'
+# an address gets at most one welcome email in this period, whoever fills the form
+WELCOME_EMAIL_INTERVAL = datetime.timedelta(days=1)
+
+# fail fast enough to still answer within the function's 6 second timeout
+RATE_LIMIT_CLIENT_CONFIG = Config(connect_timeout=1, read_timeout=1, retries={'total_max_attempts': 2})
+
+def rate_limit_key(source_ip):
+    """One IPv6 user usually has a whole /64 network, so count that as one address."""
+    ip = ipaddress.ip_address(source_ip)
+    if ip.version == 6:
+        return str(ipaddress.ip_network(f"{ip}/64", strict=False))
+    return str(ip)
+
+def over_ip_limit(table_name, source_ip, limit):
+    """Counts this request and tells whether its IP address has made more than
+    `limit` today (UTC). Raises if it cannot be counted."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    response = boto3_client('dynamodb', config=RATE_LIMIT_CLIENT_CONFIG).update_item(
+        TableName=table_name,
+        Key={'id': {'S': f"{rate_limit_key(source_ip)}#{now.date().isoformat()}"}},
+        UpdateExpression='ADD requests :one SET expires_at = :expires_at',
+        ExpressionAttributeValues={
+            ':one': {'N': '1'},
+            # DynamoDB deletes the item some time after this
+            ':expires_at': {'N': str(int((now + datetime.timedelta(days=1)).timestamp()))}
+        },
+        ReturnValues='UPDATED_NEW'
+    )
+    return int(response['Attributes']['requests']['N']) > limit
+
+TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
+
+def passed_turnstile(secret_key, token):
+    """Asks Cloudflare whether the form's Turnstile token is genuine. Each token
+    works once and expires after 5 minutes."""
+    if not token:
+        return False
+    data = urlencode({'secret': secret_key, 'response': token}).encode()
+    try:
+        with urlopen(TURNSTILE_VERIFY_URL, data=data, timeout=4) as response:
+            result = json.load(response)
+    except (OSError, ValueError) as e:
+        logger.error(f"Could not verify the Turnstile token: {e}")
+        return False
+    if not result.get('success'):
+        logger.warning(f"Turnstile rejected the token: {result.get('error-codes')}")
+    return result.get('success') is True
+
+def read_attributes(contact):
+    try:
+        return json.loads(contact.get("AttributesData") or "{}")
+    except ValueError:
+        return {}
+
+def welcomed_recently(contact, now):
+    welcomed_at = read_attributes(contact).get(WELCOMED_AT)
+    return welcomed_at is not None and now - datetime.datetime.fromisoformat(welcomed_at) < WELCOME_EMAIL_INTERVAL
+
 def run(event, context):
     current_time = datetime.datetime.now().time()
     name = context.function_name
     logger.info("Your httpApi function " + name + " ran at " + str(current_time))
 
-    def respond_with(status_code, message = '', topics = []):
+    def respond_with(status_code, message = ''):
         def respond_with_html():
             logger.debug(f"Returning HTML response with status code: {status_code}.")
             return {
@@ -25,7 +89,7 @@ def run(event, context):
                 "headers": {
                     "Content-Type": "text/html"
                 },
-                "body": f"<html><body><p>{message}</p><p>Topics: {','.join(topics)}</p></body></html>"
+                "body": f"<html><body><p>{escape(message)}</p></body></html>"
             }
         
         def respond_with_json():
@@ -35,7 +99,7 @@ def run(event, context):
                 "headers": {
                     "Content-Type": "application/json"
                 },
-                "body": json.dumps({"message": message, "topics": topics})
+                "body": json.dumps({"message": message})
             }
 
         def respond_with_redirect(url):
@@ -61,7 +125,6 @@ def run(event, context):
                     return respond_with_html()
                 qs_arr = parse_qs(referer.query)
                 qs_arr["message"] = [quote_plus(message)]
-                qs_arr["topics"] = [','.join(topics)]
                 qs_str = '&'.join([f"{key}={value[0]}" for key, value in qs_arr.items()])
                 return respond_with_redirect(urlunparse(referer._replace(query=qs_str)))
         
@@ -80,92 +143,43 @@ def run(event, context):
     
     ses_client = boto3_client('sesv2')
 
-    def get_valid_topics():
-        contact_list = ses_client.get_contact_list(ContactListName=contact_list_name)
-        topics = contact_list.get("Topics", [])
-        return [topic["TopicName"] for topic in topics]
-        
-    def validate_topics(topics):
-        valid_topics = get_valid_topics()
-        for topic in topics:
-            if topic not in valid_topics:
-                return False
-        return True
-    
-    # get query string parameters
-    qs_params = event.get("queryStringParameters")
-    if qs_params is None:
-        return respond_with(400, message="No query string parameters provided.")
+    qs_params = event.get("queryStringParameters") or {}
     email = qs_params.get("email")
-    if email is None:
+    if not email:
         return respond_with(400, message="No email provided.")
     logger.info(f"Email: {email}")
-    topics = qs_params.get("topics")
-    if topics is None:
-        return respond_with(400, message="No topics provided.")
-    logger.info(f"Topics: {topics}")
-    new_topics = topics.split(",")
-    if validate_topics(new_topics) is False:
-        return respond_with(400, message="Invalid topics provided.")
-    
-    def subscribe_contact_to_topics():
+
+    # limit how many sign-ups one IP address can make, whatever the email addresses
+    rate_limit_table = os.environ.get('RATE_LIMIT_TABLE')
+    source_ip = (event.get("requestContext") or {}).get("http", {}).get("sourceIp")
+    if rate_limit_table:
+        limit = int(os.environ.get('SIGNUPS_PER_IP_PER_DAY', '5'))
         try:
-            # try to get contact
-            logger.debug(f"Getting contact with email: {email}")
-            contact = ses_client.get_contact(
+            over_limit = over_ip_limit(rate_limit_table, source_ip, limit)
+        except Exception:
+            # refuse, so that causing or waiting for a failure does not lift the limit
+            logger.exception(f"Could not count the sign-ups of IP address: {source_ip}")
+            return respond_with(503, message="Sign-up is temporarily unavailable. Please try again later.")
+        if over_limit:
+            logger.warning(f"Too many sign-ups from {source_ip}")
+            return respond_with(429, message="Too many sign-ups from your network today. Please try again tomorrow.")
+
+    # the CAPTCHA is optional: it is only checked when a secret key is configured
+    turnstile_secret_key = os.environ.get('TURNSTILE_SECRET_KEY')
+    if turnstile_secret_key and not passed_turnstile(turnstile_secret_key, qs_params.get("turnstile_token")):
+        return respond_with(400, message="Could not verify that you are human. Please try again.")
+
+    def get_contact():
+        try:
+            return ses_client.get_contact(
                 ContactListName=contact_list_name,
                 EmailAddress=email
             )
-            logger.debug(f"Contact: {contact}")
-            # get existing opt-in topics
-            contact_topics = [
-                topic["TopicName"]
-                for topic in contact.get("TopicPreferences", [])
-                if topic["SubscriptionStatus"] == "OPT_IN"
-            ]
-            logger.debug(f"Contact opt-in topics: {contact_topics}")
-            # merge existing opt-in topics with new topics
-            merged_topics = list(set(contact_topics + new_topics))
-            logger.debug(f"Merged topics: {merged_topics}")
-            # generate new topic preferences
-            new_topic_preferences = [
-                {
-                    "TopicName": topic,
-                    "SubscriptionStatus": "OPT_IN"
-                }
-                for topic in merged_topics
-            ]
-            # update contact
-            ses_client.update_contact(
-                ContactListName=contact_list_name,
-                EmailAddress=email,
-                UnsubscribeAll=False,
-                TopicPreferences=new_topic_preferences
-            )
-            logger.info(f"Updated contact with email: {email} and topics: {new_topic_preferences}")
-            # return newly added topics only
-            return list(set(merged_topics) - set(contact_topics))
         except ses_client.exceptions.NotFoundException:
-            logger.debug(f"Contact with email: {email} not found, creating new contact")
-            # create contact with new topics
-            new_topic_preferences = [
-                {
-                    "TopicName": topic,
-                    "SubscriptionStatus": "OPT_IN"
-                }
-                for topic in new_topics
-            ]
-            ses_client.create_contact(
-                ContactListName=contact_list_name,
-                EmailAddress=email,
-                UnsubscribeAll=False,
-                TopicPreferences=new_topic_preferences
-            )
-            logger.info(f"Created contact with email: {email} and topics: {new_topic_preferences}")
-            return new_topics
+            return None
 
-    def send_confirmation_email(topics):
-        logger.info(f"Sending confirmation email to {email} for topics: {topics}")
+    def send_welcome_email():
+        logger.info(f"Sending welcome email to {email}")
         ses_client.send_email(
             FromEmailAddress=email_from,
             Destination={
@@ -174,28 +188,63 @@ def run(event, context):
             Content={
                 'Template': {
                     'TemplateName': email_template,
-                    'TemplateData': json.dumps({
-                        "topics": topics
-                    })
+                    'TemplateData': json.dumps({})
                 }
             },
+            # no TopicName: the link in the email lets the recipient choose among all topics
             ListManagementOptions={
                 'ContactListName': contact_list_name
             }
-        )        
+        )
 
-    # subscribe contact to topics
+    def invite_to_choose_topics():
+        """Sends the address an email to choose its topics. Nothing is opted in
+        here: only the owner of the address can do that, through that email."""
+        now = datetime.datetime.now(datetime.timezone.utc)
+        contact = get_contact()
+        if contact is None:
+            logger.debug(f"Contact with email: {email} not found, creating new contact")
+            ses_client.create_contact(
+                ContactListName=contact_list_name,
+                EmailAddress=email
+            )
+            contact = {}
+        elif welcomed_recently(contact, now):
+            logger.info(f"Welcome email already sent recently to {email}, not sending again")
+            return
+
+        preferences = contact.get("TopicPreferences", [])
+        unsubscribed_all = contact.get("UnsubscribeAll", False)
+        if unsubscribed_all:
+            # SES does not deliver to contacts who unsubscribed from all. Lift that
+            # to reach them, without bringing back any of their old subscriptions.
+            preferences = [
+                {"TopicName": topic["TopicName"], "SubscriptionStatus": "OPT_OUT"}
+                for topic in preferences
+            ]
+
+        # UpdateContact replaces the whole contact, so always send the preferences back
+        def update_contact(attributes):
+            ses_client.update_contact(
+                ContactListName=contact_list_name,
+                EmailAddress=email,
+                UnsubscribeAll=False,
+                TopicPreferences=preferences,
+                AttributesData=json.dumps(attributes)
+            )
+
+        attributes = read_attributes(contact)
+        if unsubscribed_all:
+            update_contact(attributes)
+        send_welcome_email()
+        # recorded after sending, so that a failed send can be retried right away
+        update_contact({**attributes, WELCOMED_AT: now.isoformat()})
+
     try:
-        subscribed_topics = subscribe_contact_to_topics()
+        invite_to_choose_topics()
     except ses_client.exceptions.BadRequestException as e:
         logger.error(f"BadRequestException: {e}")
         return respond_with(400, message="Invalid email provided.")
-    
-    if len(subscribed_topics) > 0:
-        # send confirmation email
-        send_confirmation_email(subscribed_topics)
-        message = f"Successfully subscribed to new topics. A confirmation email has been sent to {email}."
-    else:
-        message = "Already subscribed to all topics."
 
-    return respond_with(200, message=message, topics=subscribed_topics)
+    # same answer in all cases, so that the form does not reveal who is subscribed
+    return respond_with(200, message=f"Check {email} for an email from WWPray and click the link in it to choose your masjids. We send it at most once a day, so check your spam folder too.")
