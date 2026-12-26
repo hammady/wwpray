@@ -29,7 +29,7 @@
 			(Next)
 		{/if}
 	</h2>
-	<div class="max-w-[90vw] overflow-x-auto rounded-xl ring-1 ring-primary/30 shadow-sm">
+	<div class="max-w-full overflow-x-auto rounded-xl ring-1 ring-primary/30 shadow-sm">
 		<table class="table table-zebra">
 			<thead>
 				<tr class="bg-primary text-xs uppercase tracking-wide [&>th]:!text-primary-content">

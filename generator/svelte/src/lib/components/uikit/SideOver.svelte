@@ -9,7 +9,7 @@
 
 <div class="drawer drawer-end">
 	<input bind:this={sideInput} {id} type="checkbox" class="drawer-toggle" />
-	<div class="drawer-content">
+	<div class="drawer-content min-w-0">
 		<slot name="page" />
 	</div>
 	<div class="drawer-side z-[100]">
