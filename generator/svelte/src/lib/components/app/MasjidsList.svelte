@@ -37,7 +37,7 @@
 			<MasjidLastUpdated {lastUpdated} />
 
 			<div class="max-w-full overflow-x-auto rounded-xl ring-1 ring-primary/30 shadow-sm">
-				<table class="table table-zebra">
+				<table class="table table-sm sm:table-md table-zebra">
 					<thead>
 						<tr class="bg-primary text-xs uppercase tracking-wide [&>th]:!text-primary-content">
 							<th>Prayer</th>
