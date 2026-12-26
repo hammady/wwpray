@@ -1,4 +1,5 @@
 import datetime
+import io
 import json
 import os
 import unittest
@@ -81,6 +82,34 @@ class SubscribeTest(unittest.TestCase):
     def test_invalid_email(self):
         self.ses.create_contact.side_effect = BadRequestException()
         self.assertEqual(400, self.subscribe()['statusCode'])
+        self.ses.send_email.assert_not_called()
+
+    def subscribe_with_captcha(self, verdict, token='token'):
+        with patch.dict(os.environ, {'TURNSTILE_SECRET_KEY': 'secret'}), \
+                patch.object(handler, 'urlopen') as urlopen:
+            if isinstance(verdict, Exception):
+                urlopen.side_effect = verdict
+            else:
+                urlopen.return_value = io.BytesIO(json.dumps({'success': verdict}).encode())
+            params = {'email': EMAIL, 'turnstile_token': token} if token else {'email': EMAIL}
+            return self.subscribe(params=params), urlopen
+
+    def test_no_captcha_without_a_secret_key(self):
+        with patch.object(handler, 'urlopen') as urlopen:
+            self.assertEqual(200, self.subscribe()['statusCode'])
+        urlopen.assert_not_called()
+
+    def test_captcha_passed(self):
+        response, urlopen = self.subscribe_with_captcha(True)
+        self.assertEqual(200, response['statusCode'])
+        self.assertEqual(b'secret=secret&response=token', urlopen.call_args.kwargs['data'])
+        self.ses.send_email.assert_called_once()
+
+    def test_captcha_failed_missing_or_unverifiable(self):
+        for verdict, token in [(False, 'token'), (True, None), (OSError(), 'token')]:
+            response, _ = self.subscribe_with_captcha(verdict, token)
+            self.assertEqual(400, response['statusCode'])
+        self.ses.create_contact.assert_not_called()
         self.ses.send_email.assert_not_called()
 
     def test_missing_email(self):

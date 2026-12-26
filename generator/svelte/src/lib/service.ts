@@ -2,9 +2,12 @@ import { PUBLIC_SUBSCRIPTIONS_BASE_URL } from '$env/static/public';
 import { toast } from './stores/toast';
 import type { ISubscribeArgs, ISubscribeResponse } from './types';
 
-export const subscribeToMasjid = async ({ email }: ISubscribeArgs) => {
+export const subscribeToMasjid = async ({ email, turnstileToken }: ISubscribeArgs) => {
 	const url = new URL(PUBLIC_SUBSCRIPTIONS_BASE_URL);
 	url.searchParams.append('email', email);
+	if (turnstileToken) {
+		url.searchParams.append('turnstile_token', turnstileToken);
+	}
 
 	const response = await fetch(url, {
 		method: 'POST',

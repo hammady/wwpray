@@ -19,6 +19,15 @@ The application is built using serverless components on AWS:
 
 Subscribers are stored in Amazon SES as contacts with a separate topic for each masjid. The email notification contains a link in the footer to unsubscribe from the notifications. The link target is handled by SES and allows the user to opt in/out from any topic. The subscription form only asks for an email address. Its target adds that address as a contact with no topic opted in, then sends a welcome email whose manage-subscriptions link is the only way to opt in, so that nobody can subscribe an address they do not own. An address gets at most one welcome email a day. Amazon SES only supports 1 contact list per AWS account and maximum of 20 topics which is good enough at a small scale. For a wider support of masjids, different deployment using separate AWS accounts will be required, unless subscriptions are handled differently.
 
+## CAPTCHA (optional)
+
+The subscription form can be protected with [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/). Create a widget for the site's domain, then set both:
+
+- `TURNSTILE_SITE_KEY` when deploying the generator (GitHub Actions variable), which shows the widget on the form
+- `TURNSTILE_SECRET_KEY` when deploying the subscriber (GitHub Actions secret), which makes the Lambda require it
+
+With neither set, the form works without a CAPTCHA. To turn it on, deploy the generator first and let it regenerate the site, then deploy the subscriber, otherwise sign-ups are rejected until the widget appears. Turn it off in the reverse order.
+
 ## Subscriber dashboard
 
 The notifier service also runs a daily function that counts the subscribers of each masjid and the unique subscribers who can receive email (those SES blocks after a bounce or complaint are counted separately), and publishes the counts (never the addresses) as CloudWatch metrics. They are charted over time in the `wwpray-subscribers-prod` CloudWatch dashboard. History starts when the function is first deployed.
