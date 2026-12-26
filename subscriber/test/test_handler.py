@@ -123,9 +123,10 @@ class SubscribeTest(unittest.TestCase):
                  'requestContext': {'http': {'sourceIp': ip}}}
         clients = {'sesv2': self.ses, 'dynamodb': dynamodb}
         with patch.dict(os.environ, {'RATE_LIMIT_TABLE': 'table', 'SIGNUPS_PER_IP_PER_DAY': '5'}), \
-                patch.object(handler, 'boto3_client', side_effect=clients.get):
+                patch.object(handler, 'boto3_client', side_effect=lambda name, **kwargs: clients[name]):
             response = handler.run(event, SimpleNamespace(function_name='test'))
-        key = dynamodb.update_item.call_args.kwargs['Key']['id']['S']
+        call = dynamodb.update_item.call_args
+        key = call.kwargs['Key']['id']['S'] if call else None
         return response, key
 
     def test_ip_within_limit(self):
@@ -145,9 +146,13 @@ class SubscribeTest(unittest.TestCase):
         _, second = self.subscribe_from('2001:db8:1:2:ffff::9', count=1)
         self.assertEqual(first, second)
 
-    def test_signup_goes_through_if_counting_fails(self):
-        response, _ = self.subscribe_from('203.0.113.7', error=RuntimeError())
-        self.assertEqual(200, response['statusCode'])
+    def test_signup_is_refused_if_counting_fails(self):
+        for ip, error in [('203.0.113.7', RuntimeError()), ('not an address', None), (None, None)]:
+            response, _ = self.subscribe_from(ip, count=1, error=error)
+            self.assertEqual(503, response['statusCode'])
+        self.ses.get_contact.assert_not_called()
+        self.ses.create_contact.assert_not_called()
+        self.ses.send_email.assert_not_called()
 
     def test_missing_email(self):
         self.assertEqual(400, self.subscribe(params=None)['statusCode'])

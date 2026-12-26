@@ -21,7 +21,7 @@ Subscribers are stored in Amazon SES as contacts with a separate topic for each 
 
 ## Sign-up limit per IP address
 
-The subscriber accepts 5 sign-ups a day (UTC) from one IP address (one /64 network for IPv6), set by `signups_per_ip_per_day` in `subscriber/serverless.yml`. The counts are kept in a DynamoDB table and expire after a day.
+The subscriber accepts 5 sign-ups a day (UTC) from one IP address (one /64 network for IPv6), set by `signups_per_ip_per_day` in `subscriber/serverless.yml`. The counts are kept in a DynamoDB table and expire after a day. If a sign-up cannot be counted, it is refused with a 503.
 
 ## CAPTCHA (optional)
 
