@@ -83,7 +83,7 @@
 				<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true">
 					<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
 				</svg>
-				<span>Add your mosque to Masjidbox</span>
+				<span>Add a masjid to Masjidbox</span>
 			</a>
 			<label class="btn btn-primary btn-sm drawer-button ml-auto whitespace-nowrap" for={SUBSCRIPTION_SIDEOVER_ID}>
 				Get iqama change alerts

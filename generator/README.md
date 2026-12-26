@@ -124,7 +124,7 @@ The app will be available at **http://localhost:5173**.
 | `npm run check` | Type-check the Svelte/TypeScript code |
 | `npm run test:unit` | Run unit tests |
 
-## Masjidbox "Add your mosque" link
+## Masjidbox "Add a masjid" link
 
 The site links to Masjidbox's page for adding a missing masjid. For the addition
 to be credited to our project, create a **publishable** key (`mbx_pk_live_...`)

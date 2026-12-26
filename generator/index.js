@@ -43,6 +43,8 @@ module.exports.handler = async (event, context) => {
         return 'application/json; charset=utf-8'
       case '.png':
         return 'image/png'
+      case '.svg':
+        return 'image/svg+xml'
       default:
         return 'application/octet-stream'
     }
