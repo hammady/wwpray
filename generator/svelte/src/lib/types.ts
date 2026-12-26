@@ -8,6 +8,7 @@ export interface IToast {
 
 export interface ISubscribeArgs {
 	email: string;
+	turnstileToken?: string;
 }
 
 export interface ISubscribeResponse {

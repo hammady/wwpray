@@ -22,6 +22,8 @@ provider:
     CONTACT_LIST_NAME: ${param:contact_list_name}
     EMAIL_FROM: ${param:email_from}
     EMAIL_TEMPLATE: ${param:email_template}
+    # optional, leave unset to accept sign-ups without a CAPTCHA
+    TURNSTILE_SECRET_KEY: ${env:TURNSTILE_SECRET_KEY, ''}
   httpApi:
     cors: true
   logs:

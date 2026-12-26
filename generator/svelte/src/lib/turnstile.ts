@@ -1,0 +1,31 @@
+// Optional Cloudflare Turnstile CAPTCHA, enabled by setting PUBLIC_TURNSTILE_SITE_KEY.
+// A namespace import, so that the build also works when the variable is not set
+import * as publicEnv from '$env/static/public';
+
+export const TURNSTILE_SITE_KEY: string =
+	(publicEnv as Record<string, string | undefined>).PUBLIC_TURNSTILE_SITE_KEY ?? '';
+
+interface ITurnstile {
+	render: (element: HTMLElement, options: { sitekey: string }) => string;
+	getResponse: (widgetId: string) => string | undefined;
+	reset: (widgetId: string) => void;
+}
+
+const loadTurnstile = () =>
+	new Promise<ITurnstile>((resolve, reject) => {
+		const script = document.createElement('script');
+		script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+		script.onload = () => resolve((window as unknown as { turnstile: ITurnstile }).turnstile);
+		script.onerror = reject;
+		document.head.appendChild(script);
+	});
+
+export const renderTurnstile = async (element: HTMLElement) => {
+	const turnstile = await loadTurnstile();
+	const widgetId = turnstile.render(element, { sitekey: TURNSTILE_SITE_KEY });
+	return {
+		getToken: () => turnstile.getResponse(widgetId),
+		// a token can only be used once
+		reset: () => turnstile.reset(widgetId)
+	};
+};
