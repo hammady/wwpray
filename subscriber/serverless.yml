@@ -84,28 +84,61 @@ resources:
         Template:
           TemplateName: ${param:email_template}
           SubjectPart: "Confirm your WWPray subscription"
-          TextPart: ''
-          HtmlPart: |
-            Assalamu alaikum,<br/>
-            <p>
+          TextPart: |
+            Assalamu alaikum,
+
             This address was entered on ${param:website_url} to get email alerts when iqama times change.
-            </p>
 
-            <p>
-            To confirm, <a href="{{amazonSESUnsubscribeUrl}}">manage your subscriptions</a>,
-            turn on the masjids you want to follow and save.
-            You will not get any alerts until you do.
-            </p>
+            To confirm, manage your subscriptions, turn on the masjids you want to follow and save. You will not get any alerts until you do.
 
-            <p>
-            If you are already subscribed, your choices have not changed, and you can use the same link to update them.
-            If you did not ask for this, ignore this email.
-            </p>
+            Manage your subscriptions:
+            {{{amazonSESUnsubscribeUrl}}}
 
-            <p>
-            Regards,<br/>
-            The WWPray team<br/>
-            ${param:website_url}<br/>
-            For feedback, please email <a href="mailto:${param:feedback_email}">${param:feedback_email}</a><br/>
-            Proudly open-sourced on <a href="https://github.com/hammady/wwpray">Github</a><br/>
-            </p>
+            If you are already subscribed, your choices have not changed, and you can use the same link to update them. If you did not ask for this, ignore this email.
+
+            Regards,
+            The WWPray team
+            ${param:website_url}
+            For feedback, please email ${param:feedback_email}
+            Proudly open-sourced on Github: https://github.com/hammady/wwpray
+          HtmlPart: |
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta name="color-scheme" content="light">
+            </head>
+            <body style="margin:0;padding:0;background-color:#f4f4f7;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f4f7;">
+            <tr><td align="center" style="padding:24px 12px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:#ffffff;border:1px solid #e5e6eb;border-radius:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1f2937;text-align:left;">
+            <tr><td style="padding:20px 24px;border-bottom:3px solid #570df8;">
+            <a href="${param:website_url}" style="text-decoration:none;color:#570df8;">
+            <img src="${param:website_url}/apple-touch-icon.png" width="40" height="40" alt="" style="vertical-align:middle;border:0;border-radius:8px;">
+            <span style="vertical-align:middle;padding-left:10px;font-size:20px;font-weight:bold;">WWPray</span>
+            </a>
+            </td></tr>
+            <tr><td style="padding:24px;">
+            <p style="margin:0 0 12px;">Assalamu alaikum,</p>
+            <p style="margin:0 0 16px;">This address was entered on <a href="${param:website_url}" style="color:#570df8;">${param:website_url}</a> to get email alerts when iqama times change.</p>
+            <p style="margin:0 0 8px;">To confirm, manage your subscriptions, turn on the masjids you want to follow and save. You will not get any alerts until you do.</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 16px;">
+            <tr><td style="background-color:#570df8;border-radius:8px;">
+            <a href="{{amazonSESUnsubscribeUrl}}" style="display:inline-block;padding:12px 22px;color:#ffffff;font-weight:bold;text-decoration:none;">Manage your subscriptions</a>
+            </td></tr>
+            </table>
+            <p style="margin:0;color:#6b7280;font-size:13px;">If you are already subscribed, your choices have not changed, and you can use the same button to update them. If you did not ask for this, ignore this email.</p>
+            </td></tr>
+            <tr><td style="padding:20px 24px;border-top:1px solid #e5e6eb;font-size:13px;line-height:1.6;color:#6b7280;">
+            Regards,<br>
+            The WWPray team<br>
+            <a href="${param:website_url}" style="color:#570df8;">${param:website_url}</a><br>
+            For feedback, please email <a href="mailto:${param:feedback_email}" style="color:#570df8;">${param:feedback_email}</a><br>
+            Proudly open-sourced on <a href="https://github.com/hammady/wwpray" style="color:#570df8;">Github</a>
+            </td></tr>
+            </table>
+            </td></tr>
+            </table>
+            </body>
+            </html>
