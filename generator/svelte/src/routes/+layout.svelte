@@ -16,6 +16,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import MasjidMap from '$lib/components/app/MasjidMap.svelte';
+	import { MASJIDBOX_SUGGEST_URL, openMasjidboxSuggest } from '$lib/masjidbox';
 
 	export let data: LayoutData;
 	$masjids = data.masjids;
@@ -70,6 +71,19 @@
 					<path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0a2.25 2.25 0 0 0-2.25-2.25h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
 				</svg>
 				<span>Feedback / Request a Masjid</span>
+			</a>
+			<a
+				href={MASJIDBOX_SUGGEST_URL}
+				target="_blank"
+				rel="noopener noreferrer"
+				on:click={openMasjidboxSuggest}
+				class="flex items-start gap-1.5 text-sm text-base-content/60 hover:text-base-content transition-colors no-underline"
+				title="Opens Masjidbox, where a missing masjid can be added to its directory"
+			>
+				<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true">
+					<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+				</svg>
+				<span>Add your mosque to Masjidbox</span>
 			</a>
 			<label class="btn btn-primary btn-sm drawer-button ml-auto whitespace-nowrap" for={SUBSCRIPTION_SIDEOVER_ID}>
 				Get iqama change alerts

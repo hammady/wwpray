@@ -21,6 +21,8 @@ provider:
     S3_BUCKET: ${param:s3_bucket}
     PUBLIC_SUBSCRIPTIONS_BASE_URL: ${param:subscriptions_base_url}
     PUBLIC_FEEDBACK_EMAIL: ${param:feedback_email}
+    # public by design: Masjidbox limits it to the site's origin
+    PUBLIC_MASJIDBOX_PUBLISHABLE_KEY: ${env:MASJIDBOX_PUBLISHABLE_KEY, ''}
   iam:
     role:
       statements:
