@@ -9,6 +9,8 @@ params:
     email_from: ${file(../common-params.yml):email_from}
     feedback_email: ${file(../common-params.yml):feedback_email_user}@${file(../common-params.yml):${sls:stage}.custom_domain}
     website_url: https://${file(../common-params.yml):${sls:stage}.custom_domain}
+    rate_limit_table: wwpray-signup-rate-limit-${sls:stage}
+    signups_per_ip_per_day: 5
   dev:
     log_level: debug
   prod:
@@ -22,6 +24,8 @@ provider:
     CONTACT_LIST_NAME: ${param:contact_list_name}
     EMAIL_FROM: ${param:email_from}
     EMAIL_TEMPLATE: ${param:email_template}
+    RATE_LIMIT_TABLE: ${param:rate_limit_table}
+    SIGNUPS_PER_IP_PER_DAY: ${param:signups_per_ip_per_day}
     # optional, leave unset to accept sign-ups without a CAPTCHA
     TURNSTILE_SECRET_KEY: ${env:TURNSTILE_SECRET_KEY, ''}
   httpApi:
@@ -39,6 +43,11 @@ provider:
             - 'ses:CreateContact'
             - 'ses:SendTemplatedEmail'
           Resource: '*'
+        # Allow functions to count sign-ups per IP address
+        - Effect: Allow
+          Action:
+            - 'dynamodb:UpdateItem'
+          Resource: !GetAtt RateLimitTable.Arn
 
 functions:
   subscriptionHandler:
@@ -55,6 +64,20 @@ plugins:
 
 resources:
   Resources:
+    RateLimitTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${param:rate_limit_table}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+        TimeToLiveSpecification:
+          AttributeName: expires_at
+          Enabled: true
     SESTemplate:
       Type: AWS::SES::Template
       Properties:

@@ -112,6 +112,48 @@ class SubscribeTest(unittest.TestCase):
         self.ses.create_contact.assert_not_called()
         self.ses.send_email.assert_not_called()
 
+    def subscribe_from(self, ip, count=None, error=None):
+        dynamodb = MagicMock()
+        if error:
+            dynamodb.update_item.side_effect = error
+        else:
+            dynamodb.update_item.return_value = {'Attributes': {'requests': {'N': str(count)}}}
+        self.ses.get_contact.side_effect = NotFoundException()
+        event = {'queryStringParameters': {'email': EMAIL}, 'headers': {'accept': 'application/json'},
+                 'requestContext': {'http': {'sourceIp': ip}}}
+        clients = {'sesv2': self.ses, 'dynamodb': dynamodb}
+        with patch.dict(os.environ, {'RATE_LIMIT_TABLE': 'table', 'SIGNUPS_PER_IP_PER_DAY': '5'}), \
+                patch.object(handler, 'boto3_client', side_effect=lambda name, **kwargs: clients[name]):
+            response = handler.run(event, SimpleNamespace(function_name='test'))
+        call = dynamodb.update_item.call_args
+        key = call.kwargs['Key']['id']['S'] if call else None
+        return response, key
+
+    def test_ip_within_limit(self):
+        response, key = self.subscribe_from('203.0.113.7', count=5)
+        self.assertEqual(200, response['statusCode'])
+        self.assertTrue(key.startswith('203.0.113.7#'))
+        self.ses.send_email.assert_called_once()
+
+    def test_ip_over_limit(self):
+        response, _ = self.subscribe_from('203.0.113.7', count=6)
+        self.assertEqual(429, response['statusCode'])
+        self.ses.create_contact.assert_not_called()
+        self.ses.send_email.assert_not_called()
+
+    def test_ipv6_network_counts_as_one_address(self):
+        _, first = self.subscribe_from('2001:db8:1:2::1', count=1)
+        _, second = self.subscribe_from('2001:db8:1:2:ffff::9', count=1)
+        self.assertEqual(first, second)
+
+    def test_signup_is_refused_if_counting_fails(self):
+        for ip, error in [('203.0.113.7', RuntimeError()), ('not an address', None), (None, None)]:
+            response, _ = self.subscribe_from(ip, count=1, error=error)
+            self.assertEqual(503, response['statusCode'])
+        self.ses.get_contact.assert_not_called()
+        self.ses.create_contact.assert_not_called()
+        self.ses.send_email.assert_not_called()
+
     def test_missing_email(self):
         self.assertEqual(400, self.subscribe(params=None)['statusCode'])
 

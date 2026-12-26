@@ -19,6 +19,10 @@ The application is built using serverless components on AWS:
 
 Subscribers are stored in Amazon SES as contacts with a separate topic for each masjid. The email notification contains a link in the footer to unsubscribe from the notifications. The link target is handled by SES and allows the user to opt in/out from any topic. The subscription form only asks for an email address. Its target adds that address as a contact with no topic opted in, then sends a welcome email whose manage-subscriptions link is the only way to opt in, so that nobody can subscribe an address they do not own. An address gets at most one welcome email a day. Amazon SES only supports 1 contact list per AWS account and maximum of 20 topics which is good enough at a small scale. For a wider support of masjids, different deployment using separate AWS accounts will be required, unless subscriptions are handled differently.
 
+## Sign-up limit per IP address
+
+The subscriber accepts 5 sign-ups a day (UTC) from one IP address (one /64 network for IPv6), set by `signups_per_ip_per_day` in `subscriber/serverless.yml`. The counts are kept in a DynamoDB table and expire after a day. If a sign-up cannot be counted, it is refused with a 503.
+
 ## CAPTCHA (optional)
 
 The subscription form can be protected with [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/). Create a widget for the site's domain, then set both:

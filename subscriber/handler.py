@@ -2,9 +2,11 @@ import os
 import datetime
 import logging
 import json
+import ipaddress
 from html import escape
 from urllib.request import urlopen
 from boto3 import client as boto3_client
+from botocore.config import Config
 from urllib.parse import quote_plus, urlencode, urlparse, parse_qs, urlunparse
 
 
@@ -18,6 +20,33 @@ logger.setLevel(log_level)
 WELCOMED_AT = 'welcomed_at'
 # an address gets at most one welcome email in this period, whoever fills the form
 WELCOME_EMAIL_INTERVAL = datetime.timedelta(days=1)
+
+# fail fast enough to still answer within the function's 6 second timeout
+RATE_LIMIT_CLIENT_CONFIG = Config(connect_timeout=1, read_timeout=1, retries={'total_max_attempts': 2})
+
+def rate_limit_key(source_ip):
+    """One IPv6 user usually has a whole /64 network, so count that as one address."""
+    ip = ipaddress.ip_address(source_ip)
+    if ip.version == 6:
+        return str(ipaddress.ip_network(f"{ip}/64", strict=False))
+    return str(ip)
+
+def over_ip_limit(table_name, source_ip, limit):
+    """Counts this request and tells whether its IP address has made more than
+    `limit` today (UTC). Raises if it cannot be counted."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    response = boto3_client('dynamodb', config=RATE_LIMIT_CLIENT_CONFIG).update_item(
+        TableName=table_name,
+        Key={'id': {'S': f"{rate_limit_key(source_ip)}#{now.date().isoformat()}"}},
+        UpdateExpression='ADD requests :one SET expires_at = :expires_at',
+        ExpressionAttributeValues={
+            ':one': {'N': '1'},
+            # DynamoDB deletes the item some time after this
+            ':expires_at': {'N': str(int((now + datetime.timedelta(days=1)).timestamp()))}
+        },
+        ReturnValues='UPDATED_NEW'
+    )
+    return int(response['Attributes']['requests']['N']) > limit
 
 TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 
@@ -119,6 +148,21 @@ def run(event, context):
     if not email:
         return respond_with(400, message="No email provided.")
     logger.info(f"Email: {email}")
+
+    # limit how many sign-ups one IP address can make, whatever the email addresses
+    rate_limit_table = os.environ.get('RATE_LIMIT_TABLE')
+    source_ip = (event.get("requestContext") or {}).get("http", {}).get("sourceIp")
+    if rate_limit_table:
+        limit = int(os.environ.get('SIGNUPS_PER_IP_PER_DAY', '5'))
+        try:
+            over_limit = over_ip_limit(rate_limit_table, source_ip, limit)
+        except Exception:
+            # refuse, so that causing or waiting for a failure does not lift the limit
+            logger.exception(f"Could not count the sign-ups of IP address: {source_ip}")
+            return respond_with(503, message="Sign-up is temporarily unavailable. Please try again later.")
+        if over_limit:
+            logger.warning(f"Too many sign-ups from {source_ip}")
+            return respond_with(429, message="Too many sign-ups from your network today. Please try again tomorrow.")
 
     # the CAPTCHA is optional: it is only checked when a secret key is configured
     turnstile_secret_key = os.environ.get('TURNSTILE_SECRET_KEY')
