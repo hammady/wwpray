@@ -4,8 +4,9 @@ import logging
 import json
 import ipaddress
 from html import escape
+from urllib.request import urlopen
 from boto3 import client as boto3_client
-from urllib.parse import quote_plus, urlparse, parse_qs, urlunparse
+from urllib.parse import quote_plus, urlencode, urlparse, parse_qs, urlunparse
 
 
 # set log level from environment variable, defaulting to WARNING
@@ -46,6 +47,24 @@ def over_ip_limit(table_name, source_ip, limit):
     except Exception:
         logger.exception("Could not count the requests of this IP address")
         return False
+
+TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
+
+def passed_turnstile(secret_key, token):
+    """Asks Cloudflare whether the form's Turnstile token is genuine. Each token
+    works once and expires after 5 minutes."""
+    if not token:
+        return False
+    data = urlencode({'secret': secret_key, 'response': token}).encode()
+    try:
+        with urlopen(TURNSTILE_VERIFY_URL, data=data, timeout=4) as response:
+            result = json.load(response)
+    except (OSError, ValueError) as e:
+        logger.error(f"Could not verify the Turnstile token: {e}")
+        return False
+    if not result.get('success'):
+        logger.warning(f"Turnstile rejected the token: {result.get('error-codes')}")
+    return result.get('success') is True
 
 def read_attributes(contact):
     try:
@@ -124,7 +143,8 @@ def run(event, context):
     
     ses_client = boto3_client('sesv2')
 
-    email = (event.get("queryStringParameters") or {}).get("email")
+    qs_params = event.get("queryStringParameters") or {}
+    email = qs_params.get("email")
     if not email:
         return respond_with(400, message="No email provided.")
     logger.info(f"Email: {email}")
@@ -137,6 +157,11 @@ def run(event, context):
         if over_ip_limit(rate_limit_table, source_ip, limit):
             logger.warning(f"Too many sign-ups from {source_ip}")
             return respond_with(429, message="Too many sign-ups from your network today. Please try again tomorrow.")
+
+    # the CAPTCHA is optional: it is only checked when a secret key is configured
+    turnstile_secret_key = os.environ.get('TURNSTILE_SECRET_KEY')
+    if turnstile_secret_key and not passed_turnstile(turnstile_secret_key, qs_params.get("turnstile_token")):
+        return respond_with(400, message="Could not verify that you are human. Please try again.")
 
     def get_contact():
         try:

@@ -21,6 +21,8 @@ provider:
     S3_BUCKET: ${param:s3_bucket}
     PUBLIC_SUBSCRIPTIONS_BASE_URL: ${param:subscriptions_base_url}
     PUBLIC_FEEDBACK_EMAIL: ${param:feedback_email}
+    # optional, leave unset to show the subscription form without a CAPTCHA
+    PUBLIC_TURNSTILE_SITE_KEY: ${env:TURNSTILE_SITE_KEY, ''}
   iam:
     role:
       statements:

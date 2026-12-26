@@ -38,6 +38,8 @@ jobs:
           python-version: '3.9'
       - name: Package and deploy
         working-directory: subscriber
+        env:
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
         run: |
           serverless deploy \
             --region ${{ vars.AWS_REGION }} \

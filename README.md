@@ -23,6 +23,15 @@ Subscribers are stored in Amazon SES as contacts with a separate topic for each 
 
 The subscriber accepts 5 sign-ups a day (UTC) from one IP address (one /64 network for IPv6), set by `signups_per_ip_per_day` in `subscriber/serverless.yml`. The counts are kept in a DynamoDB table and expire after a day.
 
+## CAPTCHA (optional)
+
+The subscription form can be protected with [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/). Create a widget for the site's domain, then set both:
+
+- `TURNSTILE_SITE_KEY` when deploying the generator (GitHub Actions variable), which shows the widget on the form
+- `TURNSTILE_SECRET_KEY` when deploying the subscriber (GitHub Actions secret), which makes the Lambda require it
+
+With neither set, the form works without a CAPTCHA. To turn it on, deploy the generator first and let it regenerate the site, then deploy the subscriber, otherwise sign-ups are rejected until the widget appears. Turn it off in the reverse order.
+
 ## Subscriber dashboard
 
 The notifier service also runs a daily function that counts the subscribers of each masjid and the unique subscribers who can receive email (those SES blocks after a bounce or complaint are counted separately), and publishes the counts (never the addresses) as CloudWatch metrics. They are charted over time in the `wwpray-subscribers-prod` CloudWatch dashboard. History starts when the function is first deployed.

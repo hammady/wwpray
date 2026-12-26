@@ -26,6 +26,8 @@ provider:
     EMAIL_TEMPLATE: ${param:email_template}
     RATE_LIMIT_TABLE: ${param:rate_limit_table}
     SIGNUPS_PER_IP_PER_DAY: ${param:signups_per_ip_per_day}
+    # optional, leave unset to accept sign-ups without a CAPTCHA
+    TURNSTILE_SECRET_KEY: ${env:TURNSTILE_SECRET_KEY, ''}
   httpApi:
     cors: true
   logs:
