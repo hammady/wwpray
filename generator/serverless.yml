@@ -16,7 +16,7 @@ params:
 
 provider:
   name: aws
-  runtime: nodejs18.x
+  runtime: nodejs26.x
   environment:
     S3_BUCKET: ${param:s3_bucket}
     PUBLIC_SUBSCRIPTIONS_BASE_URL: ${param:subscriptions_base_url}
