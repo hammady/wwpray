@@ -47,10 +47,10 @@ jobs:
       - name: Install node dependencies
         working-directory: scraper
         run: npm ci
-      - name: Install python3.9
-        uses: actions/setup-python@v2
+      - name: Install python3.15
+        uses: actions/setup-python@v7
         with:
-          python-version: '3.9'
+          python-version: '3.15'
       - name: Run tests
         working-directory: scraper
         run: npm run test
