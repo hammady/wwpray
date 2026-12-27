@@ -61,6 +61,13 @@ functions:
           arn: ${self:custom.alert_topic_arn}
           topicName: ${self:custom.alert_topic_name}
 
+package:
+  patterns:
+    # only the Lambda's code and its requirements
+    - '!node_modules/**'
+    - '!test/**'
+    - '!__pycache__/**'
+
 plugins:
   - serverless-python-requirements
 
