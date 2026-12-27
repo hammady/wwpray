@@ -100,7 +100,7 @@ resources:
           TemplateName: ${param:email_template}
           SubjectPart: "{{{masjid_name}}} prayer times changed"
           TextPart: |
-            Dear subscriber,
+            Assalamu alaikum,
             The prayer times have changed for the masjid you have subscribed to: {{{masjid_name}}}
             {{{masjid_url}}}
             Address: {{{masjid_address}}}
@@ -152,7 +152,7 @@ resources:
             </a>
             </td></tr>
             <tr><td style="padding:24px;">
-            <p style="margin:0 0 12px;">Dear subscriber,</p>
+            <p style="margin:0 0 12px;">Assalamu alaikum,</p>
             <p style="margin:0 0 16px;">The prayer times have changed for the masjid you have subscribed to:</p>
             <p style="margin:0 0 20px;">
             <a href="{{masjid_url}}" style="color:#570df8;font-size:20px;font-weight:bold;">{{masjid_name}}</a><br>
