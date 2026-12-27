@@ -58,6 +58,16 @@ functions:
 package:
   # we need devDependencies to run the build script
   excludeDevDependencies: false
+  # test-only files and packages, kept out to stay under Lambda's size limit
+  patterns:
+    - '!test/**'
+    - '!svelte/tests/**'
+    - '!node_modules/@testing-library/**'
+    - '!node_modules/@vitest/coverage-v8/**'
+    - '!node_modules/c8/**'
+    - '!node_modules/jsdom/**'
+    - '!node_modules/parse5/**'
+    - '!node_modules/psl/**'
 
 # https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html
 resources:

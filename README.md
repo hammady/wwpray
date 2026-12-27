@@ -1,5 +1,12 @@
 # Where When Pray: A serverless application for prayer time scraping and notification
 
+[![scraper coverage](https://raw.githubusercontent.com/hammady/wwpray/badges/scraper.svg)](https://github.com/hammady/wwpray/actions/workflows/sls-scraper.yaml?query=branch%3Amain)
+[![notifier coverage](https://raw.githubusercontent.com/hammady/wwpray/badges/notifier.svg)](https://github.com/hammady/wwpray/actions/workflows/sls-notifier.yaml?query=branch%3Amain)
+[![subscriber coverage](https://raw.githubusercontent.com/hammady/wwpray/badges/subscriber.svg)](https://github.com/hammady/wwpray/actions/workflows/sls-subscriber.yaml?query=branch%3Amain)
+[![forwarder coverage](https://raw.githubusercontent.com/hammady/wwpray/badges/forwarder.svg)](https://github.com/hammady/wwpray/actions/workflows/sls-forwarder.yaml?query=branch%3Amain)
+[![generator coverage](https://raw.githubusercontent.com/hammady/wwpray/badges/generator.svg)](https://github.com/hammady/wwpray/actions/workflows/sls-generator.yaml?query=branch%3Amain)
+[![site coverage](https://raw.githubusercontent.com/hammady/wwpray/badges/site.svg)](https://github.com/hammady/wwpray/actions/workflows/sls-generator.yaml?query=branch%3Amain)
+
 A website that shows the prayer times for a preconfigured list of masjids in a tabular format. The data is scraped from the masjid websites periodically. Visitors can subscribe to one or more masjids and receive email notifications when the prayer times change.
 
 ## Motivation
@@ -41,6 +48,18 @@ To print the current counts without publishing them:
 cd notifier
 AWS_PROFILE=<profile> AWS_DEFAULT_REGION=us-east-1 python stats.py
 ```
+
+## Tests and coverage
+
+Each service is tested on its own, by its own workflow:
+
+```bash
+(cd scraper && npm test)   # likewise notifier, subscriber and forwarder
+(cd generator && npm ci && npm test)            # the generator Lambda
+(cd generator/svelte && npm run test:coverage)  # the website
+```
+
+Use a virtual environment for the Python tests. Line-by-line HTML reports are under `coverage/`. On GitHub, each service's workflow puts its coverage table on the run's summary page and in a pull request comment, and keeps its badge above on the `badges` branch. A run fails if coverage drops below the thresholds in `.coveragerc`, `generator/package.json` and `generator/svelte/vite.config.ts`.
 
 ## Masjids database
 

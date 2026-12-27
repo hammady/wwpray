@@ -1,18 +1,31 @@
 # github action to deploy subscriber sls service to prod
 
-name: Deploy subscriber service to prod
+name: Test (always) and deploy (on push) subscriber service
 
 on:
   push:
     branches:
       - main
     paths:
-      - subscriber/**
-      - .github/workflows/sls-subscriber.yaml
+      - 'subscriber/**'
+      - '.github/workflows/sls-subscriber.yaml'
+  pull_request:
+    # also when the shared test tooling changes, which does not call for a deploy
+    paths:
+      - 'subscriber/**'
+      - '.github/workflows/sls-subscriber.yaml'
+      - '.coveragerc'
+      - 'requirements-dev.txt'
+      - 'scripts/python-coverage.sh'
+      - 'scripts/coverage_report.py'
+      - '.github/workflows/publish-coverage.yml'
+
+permissions:
+  contents: read
 
 jobs:
-  deploy:
-    name: Deploy
+  test-and-deploy:
+    name: Test and (if push) deploy
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -38,7 +51,20 @@ jobs:
         uses: actions/setup-python@v2
         with:
           python-version: '3.9'
+      - name: Run tests
+        working-directory: subscriber
+        run: npm run test
+      - name: Summarize coverage
+        run: |
+          python3 scripts/coverage_report.py coverage subscriber
+          cat coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the coverage reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-subscriber
+          path: coverage/
       - name: Package and deploy
+        if: github.event_name == 'push'
         working-directory: subscriber
         env:
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
@@ -47,3 +73,13 @@ jobs:
             --region ${{ vars.AWS_REGION }} \
             --stage ${{ vars.SLSSTAGE }} \
             --verbose
+
+  coverage:
+    name: Coverage
+    needs: test-and-deploy
+    permissions:
+      contents: write # to update the badges
+      pull-requests: write # to post the coverage comment
+    uses: ./.github/workflows/publish-coverage.yml
+    with:
+      name: subscriber
