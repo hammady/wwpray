@@ -5,7 +5,7 @@
   "author": "Hossam Hammady <github@hammady.net>",
   "license": "MIT",
   "scripts": {
-    "test": "pip install -r requirements.txt -r ../requirements-dev.txt && python -m unittest"
+    "test": "../scripts/python-coverage.sh notifier"
   },
   "dependencies": {
     "serverless": "^3.38.0",

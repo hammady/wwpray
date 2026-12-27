@@ -1,0 +1,62 @@
+# Called by each service's workflow after its tests: posts that service's coverage
+# on the pull request, or updates its badge on main. It runs as its own job so
+# that write access is never given to the job that installs dependencies
+
+name: Publish coverage
+
+on:
+  workflow_call:
+    inputs:
+      name:
+        description: The service whose coverage-<name> artifact to publish
+        required: true
+        type: string
+
+jobs:
+  publish:
+    name: Publish
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage-${{ inputs.name }}
+      - name: Comment on the pull request
+        # forks get a read-only token; their coverage is on the run's summary page
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ inputs.name }}
+          PR: ${{ github.event.pull_request.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          marker="<!-- coverage-report:$NAME -->"
+          { echo "$marker"; cat summary.md; echo "[Line-by-line report]($RUN_URL) (download the \`coverage-$NAME\` artifact)"; } > comment.md
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@comment.md > /dev/null
+          fi
+      - name: Update the badges
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          # other services push their badges to the same branch, maybe right now
+          for attempt in 1 2 3 4 5 6; do
+            rm -rf branch
+            if ! git clone -q --depth 1 --branch badges "$remote" branch; then
+              git init -q -b badges branch
+              git -C branch remote add origin "$remote"
+            fi
+            cp badges/*.svg branch/
+            git -C branch add -A
+            if git -C branch diff --cached --quiet; then exit 0; fi
+            git -C branch -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -q -m "Update coverage badges for ${GITHUB_SHA}"
+            if git -C branch push -q origin badges; then exit 0; fi
+            sleep $((RANDOM % 10 + attempt))
+          done
+          exit 1

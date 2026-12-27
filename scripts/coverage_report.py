@@ -1,6 +1,8 @@
 """Turns the coverage results under coverage/ into what GitHub shows: a markdown
 table (for the run summary and the pull request comment) and SVG badges.
 
+Usage: coverage_report.py [coverage dir] [component...]
+
 Uses only the standard library, so that nothing is sent to an outside service.
 """
 import json
@@ -11,10 +13,10 @@ PYTHON = ['scraper', 'notifier', 'subscriber', 'forwarder']
 JAVASCRIPT = {'generator': 'generator', 'svelte': 'site'}
 
 
-def read_results(root):
+def read_results(root, components):
     """Returns {component: (lines covered, lines, branches covered, branches, {file: lines %})}."""
     results = {}
-    for name in PYTHON:
+    for name in (n for n in PYTHON if n in components):
         report = json.loads((root / name / 'coverage.json').read_text())
         totals = report['totals']
         results[name] = (
@@ -22,7 +24,7 @@ def read_results(root):
             totals['covered_branches'], totals['num_branches'],
             {path: percent(data['summary']['covered_lines'], data['summary']['num_statements'])
              for path, data in report['files'].items()})
-    for folder, name in JAVASCRIPT.items():
+    for folder, name in ((f, n) for f, n in JAVASCRIPT.items() if n in components):
         report = json.loads((root / folder / 'coverage-summary.json').read_text())
         total = report.pop('total')
         results[name] = (
@@ -37,16 +39,16 @@ def percent(covered, total):
 
 
 def markdown(results):
-    totals = [sum(values[i] for values in results.values()) for i in range(4)]
     rows = [(name, *values[:4]) for name, values in results.items()]
-    rows.append(('**Total**', *totals))
-    lines = ['## Test coverage', '', '| Component | Lines | Branches |', '| --- | --- | --- |']
+    lines = [f"## Test coverage: {', '.join(results)}", '',
+             '| Component | Lines | Branches |', '| --- | --- | --- |']
     lines += [f'| {name} | {percent(a, b):.1f}% ({a}/{b}) | {percent(c, d):.1f}% ({c}/{d}) |'
               for name, a, b, c, d in rows]
     lines += ['', '<details><summary>Lines covered per file</summary>', '', '| File | Lines |', '| --- | --- |']
     for name, values in results.items():
         lines += [f'| {name}: `{path}` | {pct:.1f}% |' for path, pct in sorted(values[4].items())]
-    lines += ['', '</details>', '']
+    # the blank line ends the HTML block, so that markdown after it is rendered
+    lines += ['', '</details>', '', '']
     return '\n'.join(lines)
 
 
@@ -64,24 +66,15 @@ def badge(label, value):
         f'<text x="{left + right / 2}" y="14">{text}</text></g></svg>\n')
 
 
-def badges(results):
-    """One badge per component and an overall one, all of line coverage."""
-    images = {'coverage': badge('coverage', percent(
-        sum(values[0] for values in results.values()), sum(values[1] for values in results.values())))}
-    for name, values in results.items():
-        images[name] = badge(name, percent(values[0], values[1]))
-    return images
-
-
-def main(coverage_dir):
+def main(coverage_dir, components):
     root = Path(coverage_dir)
-    results = read_results(root)
+    results = read_results(root, components or PYTHON + list(JAVASCRIPT.values()))
     (root / 'summary.md').write_text(markdown(results))
     (root / 'badges').mkdir(exist_ok=True)
-    for name, image in badges(results).items():
-        (root / 'badges' / f'{name}.svg').write_text(image)
+    for name, values in results.items():
+        (root / 'badges' / f'{name}.svg').write_text(badge(name, percent(values[0], values[1])))
     print(markdown(results))
 
 
 if __name__ == '__main__':
-    main(sys.argv[1] if len(sys.argv) > 1 else 'coverage')
+    main(sys.argv[1] if len(sys.argv) > 1 else 'coverage', sys.argv[2:])
