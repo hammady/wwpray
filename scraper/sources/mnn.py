@@ -16,7 +16,7 @@ class MNNexusSource(HTMLSource):
     def parse(self):
         soup = super().parse()
 
-        tds = soup.select("body table tr td.time")
+        tds = soup.select("body table tr td.iqamah-time")
         del tds[1] # remove sunrise
         iqamas = self.generate_iqamas_output(
             [value.text.strip() for value in tds]
