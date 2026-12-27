@@ -43,7 +43,7 @@ jobs:
         with:
           node-version: '26.x'
       - name: Install serverless framework
-        run: npm install -g serverless@3.38.0
+        run: npm install -g serverless@3.40.0
       - name: Install node dependencies
         working-directory: scraper
         run: npm ci
