@@ -29,19 +29,19 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
       - name: Configure AWS credentials
         # only deploys need AWS; pull requests from forks get no variables or secrets
         if: github.event_name == 'push'
-        uses: aws-actions/configure-aws-credentials@v1
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           aws-access-key-id: ${{ vars.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ vars.AWS_REGION }}
       - name: Install Node.js
-        uses: actions/setup-node@v1
+        uses: actions/setup-node@v7
         with:
-          node-version: '18.x'
+          node-version: '26.x'
       - name: Install serverless framework
         run: npm install -g serverless@3.38.0
       - name: Install node dependencies
@@ -59,7 +59,7 @@ jobs:
           python3 scripts/coverage_report.py coverage subscriber
           cat coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
       - name: Keep the coverage reports
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-subscriber
           path: coverage/
