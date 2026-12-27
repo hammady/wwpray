@@ -50,10 +50,6 @@ jobs:
       - name: Run website tests
         working-directory: generator/svelte
         run: npm run test:coverage
-      - name: Install python3.9
-        uses: actions/setup-python@v2
-        with:
-          python-version: '3.9'
       - name: Summarize coverage
         run: |
           python3 scripts/coverage_report.py coverage generator site
