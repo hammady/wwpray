@@ -9,7 +9,7 @@ import json
 import sys
 from pathlib import Path
 
-PYTHON = ['scraper', 'notifier', 'subscriber', 'forwarder', 'alerts']
+PYTHON = ['scraper', 'notifier', 'subscriber', 'forwarder']
 JAVASCRIPT = {'generator': 'generator', 'svelte': 'site'}
 
 

@@ -4,7 +4,6 @@
 [![notifier coverage](https://raw.githubusercontent.com/hammady/wwpray/badges/notifier.svg)](https://github.com/hammady/wwpray/actions/workflows/sls-notifier.yaml?query=branch%3Amain)
 [![subscriber coverage](https://raw.githubusercontent.com/hammady/wwpray/badges/subscriber.svg)](https://github.com/hammady/wwpray/actions/workflows/sls-subscriber.yaml?query=branch%3Amain)
 [![forwarder coverage](https://raw.githubusercontent.com/hammady/wwpray/badges/forwarder.svg)](https://github.com/hammady/wwpray/actions/workflows/sls-forwarder.yaml?query=branch%3Amain)
-[![alerts coverage](https://raw.githubusercontent.com/hammady/wwpray/badges/alerts.svg)](https://github.com/hammady/wwpray/actions/workflows/sls-alerts.yaml?query=branch%3Amain)
 [![generator coverage](https://raw.githubusercontent.com/hammady/wwpray/badges/generator.svg)](https://github.com/hammady/wwpray/actions/workflows/sls-generator.yaml?query=branch%3Amain)
 [![site coverage](https://raw.githubusercontent.com/hammady/wwpray/badges/site.svg)](https://github.com/hammady/wwpray/actions/workflows/sls-generator.yaml?query=branch%3Amain)
 
@@ -22,7 +21,6 @@ The application is built using serverless components on AWS:
 1. **Generator**: A Lambda function triggered as soon as a new JSON file is created (typically from the Notifier) and generates a static HTML site from it. The HTML site is then uploaded to S3 and served via CloudFront. The website lists all the masjids and their prayer times in a tabular format. It has a form to subscribe to notifications where it submits to the Subscriber Lambda function (see below).
 1. **Subscriber**: A Lambda function triggered when a user submits the subscription form which adds the email address as a contact and sends it a welcome email, where its owner chooses the masjids to subscribe to (double opt-in).
 1. **Forwarder**: A Lambda function triggered when a user sends an email to the feedback email address. It forwards the feedback email to the admin.
-1. **Alerts**: CloudWatch alarms on the other functions. A Lambda function subscribed to the alarm topic starts a Claude cloud task that investigates and proposes a fix. See [alerts/README.md](alerts/README.md).
 
 ## Email notifications
 
@@ -56,7 +54,7 @@ AWS_PROFILE=<profile> AWS_DEFAULT_REGION=us-east-1 python stats.py
 Each service is tested on its own, by its own workflow:
 
 ```bash
-(cd scraper && npm test)   # likewise notifier, subscriber, forwarder and alerts
+(cd scraper && npm test)   # likewise notifier, subscriber and forwarder
 (cd generator && npm ci && npm test)            # the generator Lambda
 (cd generator/svelte && npm run test:coverage)  # the website
 ```
