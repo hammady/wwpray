@@ -12,7 +12,8 @@
 		"lint": "prettier --plugin-search-dir . --check . && eslint .",
 		"format": "prettier --plugin-search-dir . --write .",
 		"test:integration": "playwright test",
-		"test:unit": "vitest run --reporter verbose"
+		"test:unit": "vitest run --reporter verbose",
+		"test:coverage": "vitest run --coverage"
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.28.1",
@@ -21,15 +22,18 @@
 		"@sveltejs/adapter-static": "^2.0.3",
 		"@sveltejs/kit": "^1.20.4",
 		"@tailwindcss/typography": "^0.5.10",
+		"@testing-library/svelte": "^4.2.3",
 		"@types/leaflet": "^1.9.21",
 		"@types/lodash": "^4.14.199",
 		"@typescript-eslint/eslint-plugin": "^6.0.0",
 		"@typescript-eslint/parser": "^6.0.0",
+		"@vitest/coverage-v8": "^0.32.4",
 		"autoprefixer": "^10.4.16",
 		"daisyui": "^3.9.2",
 		"eslint": "^8.28.0",
 		"eslint-config-prettier": "^8.5.0",
 		"eslint-plugin-svelte": "^2.30.0",
+		"jsdom": "^22.1.0",
 		"postcss": "^8.4.31",
 		"prettier": "^2.8.0",
 		"prettier-plugin-svelte": "^2.10.1",

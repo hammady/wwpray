@@ -10,5 +10,11 @@
   },
   "workspaces": [
     "svelte"
-  ]
+  ],
+  "devDependencies": {
+    "c8": "^9.1.0"
+  },
+  "scripts": {
+    "test": "c8 --check-coverage --lines=95 --branches=90 --all --include=index.js --include=generate.js --reports-dir=../coverage/generator --reporter=text --reporter=json-summary --reporter=html node --test test/*.test.js"
+  }
 }

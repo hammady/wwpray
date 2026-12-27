@@ -44,6 +44,15 @@ class TestMasjidBoxSource(unittest.TestCase):
         self.assertEqual(source.attribution["report_url"], "https://example.org/report")
         self.assertEqual(source.attribution["claim_url"], "https://example.org/claim")
 
+    def test_links_are_optional(self):
+        source = self._source([_day("2026-12-08")])
+        source._response.json.return_value = {"data": [_day("2026-12-08")]}
+
+        source.parse()
+
+        self.assertEqual(source.attribution["report_url"], "https://hub.masjidbox.com/report/msj_test")
+        self.assertNotIn("claim_url", source.attribution)
+
     def test_missing_today_fails_the_source(self):
         with self.assertRaisesRegex(Exception, "No times for 2026-12-08"):
             self._source([_day("2026-12-09")]).parse()

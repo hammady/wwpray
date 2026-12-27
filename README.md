@@ -1,5 +1,13 @@
 # Where When Pray: A serverless application for prayer time scraping and notification
 
+[![coverage](https://raw.githubusercontent.com/hammady/wwpray/badges/coverage.svg)](https://github.com/hammady/wwpray/actions/workflows/coverage.yml?query=branch%3Amain)
+![scraper](https://raw.githubusercontent.com/hammady/wwpray/badges/scraper.svg)
+![notifier](https://raw.githubusercontent.com/hammady/wwpray/badges/notifier.svg)
+![subscriber](https://raw.githubusercontent.com/hammady/wwpray/badges/subscriber.svg)
+![forwarder](https://raw.githubusercontent.com/hammady/wwpray/badges/forwarder.svg)
+![generator](https://raw.githubusercontent.com/hammady/wwpray/badges/generator.svg)
+![site](https://raw.githubusercontent.com/hammady/wwpray/badges/site.svg)
+
 A website that shows the prayer times for a preconfigured list of masjids in a tabular format. The data is scraped from the masjid websites periodically. Visitors can subscribe to one or more masjids and receive email notifications when the prayer times change.
 
 ## Motivation
@@ -41,6 +49,17 @@ To print the current counts without publishing them:
 cd notifier
 AWS_PROFILE=<profile> AWS_DEFAULT_REGION=us-east-1 python stats.py
 ```
+
+## Tests and coverage
+
+```bash
+./scripts/python-coverage.sh            # all Python services, or name some of them
+(cd generator && npm ci && npm test)    # the generator Lambda
+(cd generator/svelte && npm run test:coverage)  # the website
+python3 scripts/coverage_report.py      # summary table and badges from the above
+```
+
+Use a virtual environment for the Python tests. Line-by-line HTML reports are under `coverage/`. The Coverage workflow runs all of this on every pull request and push to main: the table is on the run's summary page and in a pull request comment, and the badges above are kept on the `badges` branch. It fails if coverage drops below the thresholds in `.coveragerc`, `generator/package.json` and `generator/svelte/vite.config.ts`.
 
 ## Masjids database
 

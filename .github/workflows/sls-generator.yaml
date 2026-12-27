@@ -36,7 +36,10 @@ jobs:
       - name: Install node dependencies
         working-directory: generator
         run: npm ci
-      - name: Run unit tests
+      - name: Run Lambda tests
+        working-directory: generator
+        run: npm test
+      - name: Run website tests
         working-directory: generator/svelte
         run: npm run test:unit
       - name: Install python3.9

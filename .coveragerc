@@ -1,0 +1,17 @@
+# shared by all Python services, see scripts/python-coverage.sh
+[run]
+branch = True
+source = .
+relative_files = True
+omit =
+    test/*
+    node_modules/*
+    .serverless/*
+    .venv/*
+
+[report]
+show_missing = True
+skip_covered = False
+fail_under = 95
+exclude_also =
+    if __name__ == .__main__.:

@@ -154,6 +154,35 @@ class SubscribeTest(unittest.TestCase):
         self.ses.create_contact.assert_not_called()
         self.ses.send_email.assert_not_called()
 
+    def respond(self, headers, params=None):
+        event = {'queryStringParameters': params, 'headers': headers}
+        with patch.object(handler, 'boto3_client', return_value=self.ses):
+            return handler.run(event, SimpleNamespace(function_name='test'))
+
+    def test_browser_form_is_redirected_back_with_the_message(self):
+        response = self.respond({'referer': 'https://wwpray.net/masjids?search=a'})
+        self.assertEqual(302, response['statusCode'])
+        location = response['headers']['Location']
+        self.assertTrue(location.startswith('https://wwpray.net/masjids?search=a&message=No+email'))
+
+    def test_html_answer_without_a_usable_referer(self):
+        for headers in [None, {}, {'referer': '/relative'}]:
+            response = self.respond(headers)
+            self.assertEqual('text/html', response['headers']['Content-Type'])
+            self.assertIn('No email provided.', response['body'])
+
+    def test_missing_configuration(self):
+        for missing, expected in [('CONTACT_LIST_NAME', 'No contact list'), ('EMAIL_FROM', 'No email from'),
+                                  ('EMAIL_TEMPLATE', 'No email template')]:
+            with self.subTest(missing), patch.dict(os.environ):
+                del os.environ[missing]
+                with self.assertRaisesRegex(Exception, expected):
+                    self.respond({})
+
+    def test_unreadable_attributes_are_ignored(self):
+        self.assertEqual(200, self.subscribe({'AttributesData': 'not json'})['statusCode'])
+        self.ses.send_email.assert_called_once()
+
     def test_missing_email(self):
         self.assertEqual(400, self.subscribe(params=None)['statusCode'])
 

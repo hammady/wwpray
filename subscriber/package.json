@@ -4,6 +4,9 @@
   "description": "Subscriber service for wwpray",
   "author": "Hossam Hammady <github@hammady.net>",
   "license": "MIT",
+  "scripts": {
+    "test": "pip install -r requirements.txt -r ../requirements-dev.txt && python -m unittest"
+  },
   "dependencies": {
     "serverless": "^3.38.0",
     "serverless-python-requirements": "^6.1.0"

@@ -38,6 +38,9 @@ jobs:
         uses: actions/setup-python@v2
         with:
           python-version: '3.9'
+      - name: Run tests
+        working-directory: subscriber
+        run: npm run test
       - name: Package and deploy
         working-directory: subscriber
         env:
