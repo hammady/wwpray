@@ -8,7 +8,7 @@
     "test": "../scripts/python-coverage.sh scraper"
   },
   "dependencies": {
-    "serverless": "^3.38.0"
+    "serverless": "^3.40.0"
   },
   "devDependencies": {
     "serverless-python-requirements": "^6.1.2"

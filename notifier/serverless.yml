@@ -68,14 +68,20 @@ functions:
     timeout: 300 # emails are sent one at a time, about 10 per second
     events:
       # Invoke Lambda function each time a new object is created in the bucket
-      - s3:
-          bucket: ${param:s3_bucket}
-          event: s3:ObjectCreated:*
-          rules:
-            - prefix: data/
-            - suffix: scraped.json
-          existing: true
-          forceDeploy: true # to force deploy the s3 trigger on an existing bucket
+      # the generator service, which owns the bucket, sends its events to EventBridge
+      - eventBridge:
+          pattern:
+            source:
+              - aws.s3
+            detail-type:
+              - Object Created
+            detail:
+              bucket:
+                name:
+                  - ${param:s3_bucket}
+              object:
+                key:
+                  - data/scraped.json
 
   subscriberStats:
     handler: stats.run
@@ -92,13 +98,6 @@ plugins:
   - serverless-python-requirements
 
 resources:
-  extensions:
-    # The helper Lambda that Serverless adds to attach the trigger to an existing
-    # bucket defaults to the retired Node 18. Its callback-style handler does not
-    # run on Node 24 or later, so this is the newest it can use
-    CustomDashresourceDashexistingDashs3LambdaFunction:
-      Properties:
-        Runtime: nodejs22.x
   Resources:
     SESTemplate:
       Type: AWS::SES::Template
