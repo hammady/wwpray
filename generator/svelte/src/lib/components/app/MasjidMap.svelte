@@ -1,7 +1,12 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import type { IMasjid } from '$lib/types';
-	import { getNextPrayerForMasjids, getCurrentUTCDateSeconds, getIqamaRelativeTime } from '$lib/utils';
+	import {
+		getNextPrayerForMasjids,
+		getCurrentUTCDateSeconds,
+		getIqamaRelativeTime,
+		getAttributionLinks
+	} from '$lib/utils';
 	import { clock } from '$lib/stores/clock';
 
 	export let masjids: [string, IMasjid][];
@@ -67,6 +72,20 @@
 		};
 	}
 
+	function buildAttributionContent(masjid: IMasjid): string {
+		const links = getAttributionLinks(masjid.attribution);
+		if (links.length === 0) return '';
+		const escape = (value: string) =>
+			value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+		const html = links
+			.map(
+				({ label, url }) =>
+					`<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)}</a>`
+			)
+			.join(' · ');
+		return `<div class="popup-attribution">${html}</div>`;
+	}
+
 	function buildJumasPopupContent(masjid: IMasjid): string {
 		const jumasArr = masjid.jumas ?? [];
 		const secondsArr = masjid.jumas_seconds_since_midnight_utc ?? [];
@@ -100,6 +119,7 @@
 			<div class="masjid-popup">
 				<div class="popup-name">${masjid.display_name}</div>
 				<div class="popup-jumas">${jumasHtml}</div>
+				${buildAttributionContent(masjid)}
 				<div class="popup-directions-label">Get directions</div>
 				<div class="popup-directions-row">
 					<a class="popup-directions" href="${appleUrl}" target="_blank" rel="noopener noreferrer">🗺 Apple Maps</a>
@@ -126,6 +146,7 @@
 				<div class="popup-name">${masjid.display_name}</div>
 				<div class="popup-prayer">${prayerLabel}: <strong class="${isPast ? 'popup-time-past' : ''}">${iqamaTime}</strong></div>
 				${timeRemainingStr ? `<div class="popup-remaining ${isPast ? 'popup-remaining-past' : 'popup-remaining-future'}">${timeRemainingStr}</div>` : ''}
+				${buildAttributionContent(masjid)}
 				<div class="popup-directions-label">Get directions</div>
 				<div class="popup-directions-row">
 					<a class="popup-directions" href="${appleUrl}" target="_blank" rel="noopener noreferrer">🗺 Apple Maps</a>
@@ -445,6 +466,12 @@
 	:global(.popup-juma-item:last-child) {
 		border-bottom: none;
 		margin-bottom: 6px;
+	}
+
+	:global(.popup-attribution) {
+		font-size: 11px;
+		max-width: 220px;
+		margin-top: 6px;
 	}
 
 	:global(.popup-directions-label) {

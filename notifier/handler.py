@@ -218,7 +218,9 @@ def run(event, context):
                             "masjid_address": values["address"],
                             "iqamas": values["iqamas"],
                             "jumas": values["jumas"],
-                            "jumas_changed": values.get("jumas_changed")
+                            "jumas_changed": values.get("jumas_changed"),
+                            # credit and links some data providers require
+                            "attribution": values.get("attribution")
                         })
                     }
                 },

@@ -1,61 +1,62 @@
 from .base import Source
-from datetime import datetime, date, time
-import pytz
+from datetime import datetime
+import os
 
 
 class MasjidBoxSource(Source):
-    def __init__(self, apikey, masjidbox_id, timezone):
-        self._today = self._get_midnight_in_timezone(timezone).isoformat()
-        super().__init__("MasjidBox", headers={
-            "Apikey": apikey
-        }, url=f"https://api.masjidbox.com/1.0/masjidbox/landing/athany/{masjidbox_id}?get=at&days=9&begin={self._today}",
-        timezone=timezone)
-    
-    @staticmethod
-    def _get_midnight_in_timezone(timezone):
-        # Get the current time in the specified timezone
-        current_time_in_timezone = Source._get_current_time_in_timezone(timezone)
-        
-        # Set the time to midnight
-        midnight_in_timezone = current_time_in_timezone.replace(hour=0, minute=0, second=0, microsecond=0)
-        
-        return midnight_in_timezone
+    """Iqama and Jumu'ah times from the official Masjidbox API.
+
+    https://hub.masjidbox.com
+    """
+
+    API_URL = "https://hub.masjidbox.com/v1"
+
+    def __init__(self, masjid_id, timezone):
+        super().__init__(
+            "MasjidBox",
+            headers={"Authorization": f"Bearer {os.environ.get('MASJIDBOX_API_KEY', '')}"},
+            # today and the next 6 days, in the masjid's timezone
+            url=f"{self.API_URL}/masjids/{masjid_id}/prayer-times/weekly",
+            timezone=timezone)
+        # shown on the website next to the times
+        self.attribution = {
+            "text": "Prayer times provided by Masjidbox",
+            "url": "https://masjidbox.com",
+            "report_url": f"https://hub.masjidbox.com/report/{masjid_id}",
+        }
 
     @staticmethod
-    def _get_prayer_mapping(prayer):
-        if prayer == 'zuhr':
-            return 'dhuhr'
-        else:
-            return prayer
+    def _format_time(time_string):
+        # "13:05" -> "1:05 PM"
+        return datetime.strptime(time_string, "%H:%M").strftime("%-I:%M %p")
 
     def parse(self):
         if self._response is None:
             raise Exception("No response set for source: " + self.name)
-        
-        def parse_time(time):
-            return datetime.fromisoformat(time).strftime("%-I:%M %p")
-        
-        timetable = self._response.json()['timetable']
 
-        # search for today, expected to be first element but sometimes not
-        today_iqamas = None
-        for day in timetable:
-            if day['date'] == self._today:
-                today_iqamas = day['iqamah']
-                break
+        body = self._response.json()
+        links = body.get("links") or {}
+        if links.get("report"):
+            self.attribution["report_url"] = links["report"]
+        if links.get("claim"):
+            self.attribution["claim_url"] = links["claim"]
 
-        iqamas = self.generate_iqamas_output(
-            [
-                parse_time(today_iqamas[self._get_prayer_mapping(key)])
-                for key in self._five_prayers
-            ]
-        )
+        days = body["data"]
+        today = self._get_current_time_in_timezone(self._timezone).date().isoformat()
+        prayers = next((day["prayers"] for day in days if day["date"] == today), None)
+        if prayers is None:
+            raise Exception(f"No times for {today} from source: {self.name}")
 
-        # iterate on timetable until we find jumuah key then parse and return it
-        jumas = []
-        for day in timetable:
-            if 'jumuah' in day:
-                jumas = [f"{label} Prayer: {parse_time(juma)}" for juma, label in zip(day['jumuah'], self._counter_labels)]
-                break
+        iqama_times = []
+        for key in self._five_prayers:
+            iqama = prayers["dhuhr" if key == "zuhr" else key]["iqamah"]
+            if iqama is None:
+                raise Exception(f"No {key} iqama from source: {self.name}")
+            iqama_times.append(self._format_time(iqama))
 
-        return iqamas, jumas, self.parse_jumas(jumas)
+        # the first Friday of the week carries the Jumu'ah times
+        jumuah = next((day["jumuah"] for day in days if day.get("jumuah")), [])
+        jumas = [f"{label} Prayer: {self._format_time(time)}"
+                 for time, label in zip(jumuah, self._counter_labels)]
+
+        return self.generate_iqamas_output(iqama_times), jumas, self.parse_jumas(jumas)

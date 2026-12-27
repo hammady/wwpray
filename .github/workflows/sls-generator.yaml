@@ -46,6 +46,7 @@ jobs:
         working-directory: generator
         env:
           TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+          MASJIDBOX_PUBLISHABLE_KEY: ${{ vars.MASJIDBOX_PUBLISHABLE_KEY }}
         run: |
           serverless deploy \
             --region ${{ vars.AWS_REGION }} \
