@@ -6,7 +6,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 services=("$@")
-[ ${#services[@]} -gt 0 ] || services=(scraper notifier subscriber forwarder alerts)
+[ ${#services[@]} -gt 0 ] || services=(scraper notifier subscriber forwarder)
 
 python -m pip install --quiet -r "$root/requirements-dev.txt"
 
