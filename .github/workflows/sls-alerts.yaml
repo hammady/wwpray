@@ -1,0 +1,83 @@
+# github action to deploy alerts sls service to prod
+
+name: Test (always) and deploy (on push) alerts service
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'alerts/**'
+      - '.github/workflows/sls-alerts.yaml'
+  pull_request:
+    # also when the shared test tooling changes, which does not call for a deploy
+    paths:
+      - 'alerts/**'
+      - '.github/workflows/sls-alerts.yaml'
+      - '.coveragerc'
+      - 'requirements-dev.txt'
+      - 'scripts/python-coverage.sh'
+      - 'scripts/coverage_report.py'
+      - '.github/workflows/publish-coverage.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-deploy:
+    name: Test and (if push) deploy
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Configure AWS credentials
+        # only deploys need AWS; pull requests from forks get no variables or secrets
+        if: github.event_name == 'push'
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ vars.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26.x'
+      - name: Install serverless framework
+        run: npm install -g serverless@3.38.0
+      - name: Install node dependencies
+        working-directory: alerts
+        run: npm ci
+      - name: Install python3.15
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.15'
+      - name: Run tests
+        working-directory: alerts
+        run: npm run test
+      - name: Summarize coverage
+        run: |
+          python3 scripts/coverage_report.py coverage alerts
+          cat coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the coverage reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-alerts
+          path: coverage/
+      - name: Package and deploy
+        if: github.event_name == 'push'
+        working-directory: alerts
+        run: |
+          serverless deploy \
+            --region ${{ vars.AWS_REGION }} \
+            --stage ${{ vars.SLSSTAGE }} \
+            --verbose
+
+  coverage:
+    name: Coverage
+    needs: test-and-deploy
+    permissions:
+      contents: write # to update the badges
+      pull-requests: write # to post the coverage comment
+    uses: ./.github/workflows/publish-coverage.yml
+    with:
+      name: alerts

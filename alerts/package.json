@@ -1,0 +1,14 @@
+{
+  "name": "wwpray-alerts",
+  "version": "1.0.0",
+  "description": "Alerts service for wwpray",
+  "author": "Hossam Hammady <github@hammady.net>",
+  "license": "MIT",
+  "scripts": {
+    "test": "../scripts/python-coverage.sh alerts"
+  },
+  "dependencies": {
+    "serverless": "^3.38.0",
+    "serverless-python-requirements": "^6.1.0"
+  }
+}
