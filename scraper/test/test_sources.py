@@ -82,7 +82,7 @@ class TestHTMLSources(SourceTestCase):
 
     def test_mnn(self):
         cells = [TIMES[0], "7:40 AM"] + TIMES[1:]  # the second cell is sunrise
-        table = "".join(f'<tr><td class="time">{time}</td></tr>' for time in cells)
+        table = "".join(f'<tr><td class="iqamah-time">{time}</td></tr>' for time in cells)
         html = f"""<body><table>{table}</table>
             <div class="mnn-jumas"><div class="jumas-title">MNN Masjid:</div><div class="juma">1st: 1:15PM</div></div>
             <div class="comm-center-jumas"><div class="jumas-title">Gym:</div><div class="juma">1st: 1:30PM</div></div>
