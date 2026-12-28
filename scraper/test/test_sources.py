@@ -95,6 +95,35 @@ class TestHTMLSources(SourceTestCase):
             with self.subTest(error), self.assertRaisesRegex(Exception, error):
                 self.parse(sources.DarulArqamSource(), text=text)
 
+    def rowdah_html(self, maghrib_iqamah):
+        def row(name, start, iqamah):
+            return f"<tr><td>{name}</td><td>{start}</td><th>{iqamah}</th></tr>"
+        return "<table>" + "".join([
+            '<tr><td colspan="3">SUNDAY</td></tr>',
+            row("SALAH", "START", "IQAMAH"),
+            row("FAJR", "6:08", "6:45"), row("SUNRISE", "7:51", "&nbsp;"),
+            row("ZUHR", "12:20", "1:00"), row("ASR", "3:07", "3:30"),
+            row("MAGHRIB<br/><font>TOMORROW</font>", "4:49", maghrib_iqamah), row("ISHA", "6:16", "7:30"),
+            row("JUMMAH", "KHUTBAH", "IQAMAH"),
+            row("FIRST", "11:45", "12:15"), row("SECOND", "1:10", "1:30"), row("THIRD", "&nbsp;", "&nbsp;"),
+        ]) + "</table>"
+
+    def test_rowdah(self):
+        # the second time of a cell is tomorrow's
+        iqamas, jumas, seconds = self.parse(
+            sources.RowdahSource(), text=self.rowdah_html("4:47<br/><font>4:48</font>"))
+        self.assert_times(iqamas)
+        self.assertEqual(jumas, ["First Prayer: Khutbah 11:45 AM, Iqamah 12:15 PM",
+                                 "Second Prayer: Khutbah 1:10 PM, Iqamah 1:30 PM"])
+        self.assertEqual(seconds, [utc(11, 45), utc(13, 10)])
+
+        page = self.rowdah_html("4:47")
+        for text, error in [
+                (page.replace("3:30", "soon"), "No Asr iqama"),
+                (page.replace("FIRST", "x").replace("SECOND", "y"), "No jumuah times")]:
+            with self.subTest(error), self.assertRaisesRegex(Exception, error):
+                self.parse(sources.RowdahSource(), text=text)
+
     def test_icco(self):
         names = ["fajr", "dhuhr", "asr", "maghrib", "isha"]
         prayers = "".join(
