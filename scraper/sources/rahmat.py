@@ -12,9 +12,8 @@ class RahmatSource(HTMLSource):
         self.display_name = 'Masjid Rahmatul-lil-Alameen'
         self.website = 'https://rahmatmasjid.com/'
         self.address = '205 North Service Rd, Mississauga, ON L5A 1A4'
-        # from the Google map embedded on the masjid's contact page
-        self.latitude = 43.5737415
-        self.longitude = -79.5970762
+        self.latitude = 43.5735839
+        self.longitude = -79.5959551
 
     @staticmethod
     def _add_meridiem(time_string, morning_hours=()):
