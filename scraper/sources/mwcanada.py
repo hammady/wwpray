@@ -12,8 +12,8 @@ class MWCanadaSource(HTMLSource):
         self.display_name = 'Al-Abbas Musallah (MW Canada)'
         self.website = 'https://mwcanada.org/prayer-times/'
         self.address = '3490 Mavis Rd, Mississauga, ON L5C 1T8'
-        self.latitude = 43.575392
-        self.longitude = -79.646337
+        self.latitude = 43.5751528
+        self.longitude = -79.6493034
 
     def parse(self):
         soup = super().parse()
