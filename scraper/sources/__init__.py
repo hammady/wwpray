@@ -14,3 +14,4 @@ from .hicc import HICCSource
 from .darularqam import DarulArqamSource
 from .mwcanada import MWCanadaSource
 from .rahmat import RahmatSource
+from .rowdah import RowdahSource
