@@ -21,6 +21,7 @@ params:
       ArRehmanSource,
       DarulArqamSource,
       RahmatSource,
+      MWCanadaSource,
     s3_bucket: ${file(../common-params.yml):data_bucket_prefix}-${sls:stage}
     admin_email: ${env:ADMIN_EMAIL, ''}
     masjidbox_api_key: ${env:MASJIDBOX_API_KEY, ''}
