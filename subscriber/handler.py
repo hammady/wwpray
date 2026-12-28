@@ -50,12 +50,19 @@ def over_ip_limit(table_name, source_ip, limit):
 
 TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 
-def passed_turnstile(secret_key, token):
-    """Asks Cloudflare whether the form's Turnstile token is genuine. Each token
-    works once and expires after 5 minutes."""
-    if not token:
+# the action the form's widget is rendered with, see turnstile.ts
+TURNSTILE_ACTION = 'signup'
+
+def passed_turnstile(secret_key, token, source_ip, hostnames):
+    """Asks Cloudflare whether the form's Turnstile token is genuine, and was
+    issued to the sign-up form on one of our hostnames. Each token works once
+    and expires after 5 minutes."""
+    if not token or len(token) > 2048:
         return False
-    data = urlencode({'secret': secret_key, 'response': token}).encode()
+    fields = {'secret': secret_key, 'response': token}
+    if source_ip:
+        fields['remoteip'] = source_ip
+    data = urlencode(fields).encode()
     try:
         with urlopen(TURNSTILE_VERIFY_URL, data=data, timeout=4) as response:
             result = json.load(response)
@@ -64,7 +71,12 @@ def passed_turnstile(secret_key, token):
         return False
     if not result.get('success'):
         logger.warning(f"Turnstile rejected the token: {result.get('error-codes')}")
-    return result.get('success') is True
+        return False
+    if result.get('action') != TURNSTILE_ACTION or result.get('hostname') not in hostnames:
+        logger.warning(f"Turnstile token is for another form: action {result.get('action')}, "
+                       f"hostname {result.get('hostname')}")
+        return False
+    return True
 
 def read_attributes(contact):
     try:
@@ -166,8 +178,10 @@ def run(event, context):
 
     # the CAPTCHA is optional: it is only checked when a secret key is configured
     turnstile_secret_key = os.environ.get('TURNSTILE_SECRET_KEY')
-    if turnstile_secret_key and not passed_turnstile(turnstile_secret_key, qs_params.get("turnstile_token")):
-        return respond_with(400, message="Could not verify that you are human. Please try again.")
+    if turnstile_secret_key:
+        hostnames = [name.strip() for name in os.environ.get('TURNSTILE_HOSTNAMES', '').split(',') if name.strip()]
+        if not passed_turnstile(turnstile_secret_key, qs_params.get("turnstile_token"), source_ip, hostnames):
+            return respond_with(400, message="Could not verify that you are human. Please try again.")
 
     def get_contact():
         try:

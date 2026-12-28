@@ -84,13 +84,15 @@ class SubscribeTest(unittest.TestCase):
         self.assertEqual(400, self.subscribe()['statusCode'])
         self.ses.send_email.assert_not_called()
 
-    def subscribe_with_captcha(self, verdict, token='token'):
-        with patch.dict(os.environ, {'TURNSTILE_SECRET_KEY': 'secret'}), \
+    def subscribe_with_captcha(self, verdict, token='token', action='signup', hostname='wwpray.net',
+                               hostnames='wwpray.net'):
+        with patch.dict(os.environ, {'TURNSTILE_SECRET_KEY': 'secret', 'TURNSTILE_HOSTNAMES': hostnames}), \
                 patch.object(handler, 'urlopen') as urlopen:
             if isinstance(verdict, Exception):
                 urlopen.side_effect = verdict
             else:
-                urlopen.return_value = io.BytesIO(json.dumps({'success': verdict}).encode())
+                urlopen.return_value = io.BytesIO(json.dumps(
+                    {'success': verdict, 'action': action, 'hostname': hostname}).encode())
             params = {'email': EMAIL, 'turnstile_token': token} if token else {'email': EMAIL}
             return self.subscribe(params=params), urlopen
 
@@ -105,8 +107,22 @@ class SubscribeTest(unittest.TestCase):
         self.assertEqual(b'secret=secret&response=token', urlopen.call_args.kwargs['data'])
         self.ses.send_email.assert_called_once()
 
+    def test_captcha_from_another_form_or_site(self):
+        for wrong in [{'action': 'login'}, {'action': None}, {'hostname': 'evil.example'},
+                      {'hostname': None}, {'hostnames': ''}]:
+            with self.subTest(wrong):
+                response, _ = self.subscribe_with_captcha(True, **wrong)
+                self.assertEqual(400, response['statusCode'])
+        self.ses.create_contact.assert_not_called()
+        self.ses.send_email.assert_not_called()
+
+    def test_captcha_check_gets_the_visitor_ip(self):
+        with patch.object(handler, 'urlopen', return_value=io.BytesIO(b'{"success": false}')) as urlopen:
+            handler.passed_turnstile('secret', 'token', '203.0.113.7', ['wwpray.net'])
+        self.assertIn(b'remoteip=203.0.113.7', urlopen.call_args.kwargs['data'])
+
     def test_captcha_failed_missing_or_unverifiable(self):
-        for verdict, token in [(False, 'token'), (True, None), (OSError(), 'token')]:
+        for verdict, token in [(False, 'token'), (True, None), (True, 'x' * 2049), (OSError(), 'token')]:
             response, _ = self.subscribe_with_captcha(verdict, token)
             self.assertEqual(400, response['statusCode'])
         self.ses.create_contact.assert_not_called()

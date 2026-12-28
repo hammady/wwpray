@@ -39,6 +39,8 @@ The subscription form can be protected with [Cloudflare Turnstile](https://devel
 - `TURNSTILE_SITE_KEY` when deploying the generator (GitHub Actions variable), which shows the widget on the form
 - `TURNSTILE_SECRET_KEY` when deploying the subscriber (GitHub Actions secret), which makes the Lambda require it
 
+The Lambda also requires the token to come from the sign-up form (action `signup`) on the stage's own website (`custom_domain` in `common-params.yml`), so add that domain to the widget.
+
 With neither set, the form works without a CAPTCHA. To turn it on, deploy the generator first and let it regenerate the site, then deploy the subscriber, otherwise sign-ups are rejected until the widget appears. Turn it off in the reverse order.
 
 ## Subscriber dashboard
