@@ -147,6 +147,17 @@ export const getNextPrayerForMasjid = (masjid: {
 	return nextPrayer;
 };
 
+/** The destination of a directions link, ready to go in a URL. */
+export const getDirectionsDestination = ({
+	directions,
+	latitude,
+	longitude
+}: {
+	directions?: string;
+	latitude?: number;
+	longitude?: number;
+}) => (directions ? encodeURIComponent(directions) : `${latitude},${longitude}`);
+
 export const findMasjidWithLeastNextPrayer = (masjids: [string, IMasjid][]) => {
 	const masjid = masjids[0][1];
 	const nextPrayer = getNextPrayerForMasjid(masjid);

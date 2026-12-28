@@ -16,6 +16,9 @@ class DarulArqamSource(HTMLSource):
         self.address = '3450 Platinum Dr, Bldg 3445, Unit 2, Mississauga, ON L5M 7N4'
         self.latitude = 43.5370159
         self.longitude = -79.7297757
+        # maps apps turn the coordinates into a neighbouring street address
+        # (3910 Eglinton Ave W), so directions search for the musalla instead
+        self.directions = 'Darul Arqam Musalla, 3450 Platinum Dr, Mississauga, ON L5M 7N4'
 
     def parse(self):
         soup = super().parse()

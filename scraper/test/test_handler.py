@@ -15,6 +15,7 @@ class FakeSource:
     latitude = 1.0
     longitude = 2.0
     attribution = {"text": "credit"}
+    directions = "Fake Masjid, 1 Main St"
     requests = 0
 
     def request(self):
@@ -27,6 +28,7 @@ class FakeSource:
 class BrokenSource(FakeSource):
     name = "Broken"
     attribution = None
+    directions = None
 
     def parse(self):
         raise Exception("layout changed")
@@ -62,6 +64,7 @@ class TestHandler(unittest.TestCase):
         masjid = data["masjids"]["Fake"]
         self.assertEqual(["1:00 PM"], masjid["jumas"])
         self.assertEqual({"text": "credit"}, masjid["attribution"])
+        self.assertEqual("Fake Masjid, 1 Main St", masjid["directions"])
 
     def test_one_broken_source_does_not_stop_the_others(self, sleep):
         with self.assertRaisesRegex(Exception, "1 out of 2 sources failed"):
@@ -70,6 +73,7 @@ class TestHandler(unittest.TestCase):
         self.assertIn("iqamas", data["masjids"]["Fake"])
         self.assertNotIn("iqamas", data["masjids"]["Broken"])
         self.assertNotIn("attribution", data["masjids"]["Broken"])
+        self.assertNotIn("directions", data["masjids"]["Broken"])
         self.assertEqual(3, BrokenSource.requests)  # retried
 
     def test_sources_listed_one_per_line(self, sleep):

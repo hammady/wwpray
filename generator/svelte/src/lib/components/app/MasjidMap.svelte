@@ -5,7 +5,8 @@
 		getNextPrayerForMasjids,
 		getCurrentUTCDateSeconds,
 		getIqamaRelativeTime,
-		getAttributionLinks
+		getAttributionLinks,
+		getDirectionsDestination
 	} from '$lib/utils';
 	import { clock } from '$lib/stores/clock';
 
@@ -90,7 +91,7 @@
 		const jumasArr = masjid.jumas ?? [];
 		const secondsArr = masjid.jumas_seconds_since_midnight_utc ?? [];
 
-		const destParam = `${masjid.latitude},${masjid.longitude}`;
+		const destParam = getDirectionsDestination(masjid);
 		const googleUrl = `https://www.google.com/maps/dir/?api=1&destination=${destParam}`;
 		const appleUrl = `https://maps.apple.com/?daddr=${destParam}`;
 
@@ -137,7 +138,7 @@
 		const timeRemainingStr = relTime?.label ?? '';
 		const isPast = relTime?.isPast ?? false;
 
-		const destParam = `${masjid.latitude},${masjid.longitude}`;
+		const destParam = getDirectionsDestination(masjid);
 		const googleUrl = `https://www.google.com/maps/dir/?api=1&destination=${destParam}`;
 		const appleUrl = `https://maps.apple.com/?daddr=${destParam}`;
 
