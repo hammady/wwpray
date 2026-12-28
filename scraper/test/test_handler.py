@@ -72,6 +72,11 @@ class TestHandler(unittest.TestCase):
         self.assertNotIn("attribution", data["masjids"]["Broken"])
         self.assertEqual(3, BrokenSource.requests)  # retried
 
+    def test_sources_listed_one_per_line(self, sleep):
+        # how serverless.yml's folded block reaches the environment
+        result = self.run_handler({**ENV, "SOURCES": "FakeSource, FakeSource,"})
+        self.assertEqual("Scraped 2 out of 2 sources", result)
+
     def test_missing_configuration(self, sleep):
         with self.assertRaisesRegex(Exception, "No SOURCES set"):
             self.run_handler({"S3_BUCKET": "bucket"})

@@ -95,6 +95,35 @@ class TestHTMLSources(SourceTestCase):
             with self.subTest(error), self.assertRaisesRegex(Exception, error):
                 self.parse(sources.DarulArqamSource(), text=text)
 
+    def rahmat_html(self, maghrib):
+        times = ["6:30", "1:40", "3:15", maghrib, "7:00"]
+        rows = "".join(f"<tr><td>{name.title()}</td><!-- <td>9:99</td> --><td> {time}</td></tr>"
+                       for name, time in zip(PRAYERS, times))
+        rows += "".join(f"<tr><td>Jumma {n}</td><td>Khutba: {k}<br />Iqama: {i}</td></tr>"
+                        for n, k, i in [(1, "12:30", "1:00"), (2, "1:30", "2:00")])
+        return f'<table class="prayer-times-table">{rows}</table>'
+
+    def test_rahmat(self):
+        iqamas, jumas, seconds = self.parse(
+            sources.RahmatSource(), text=self.rahmat_html("Sunset + 3 Mins"))
+        self.assertEqual([iqama["time"] for iqama in iqamas.values()],
+                         ["6:30 AM", "1:40 PM", "3:15 PM", "Sunset + 3 Mins", "7:00 PM"])
+        self.assertIsNone(iqamas["maghrib"]["seconds_since_midnight_utc"])
+        self.assertEqual(iqamas["fajr"]["seconds_since_midnight_utc"], utc(6, 30))
+        self.assertEqual(jumas, [
+            "First Prayer: Khutbah 12:30 PM (Iqama 1:00 PM)",
+            "Second Prayer: Khutbah 1:30 PM (Iqama 2:00 PM)"])
+        self.assertEqual(seconds, [utc(12, 30), utc(13, 30)])
+
+        page = self.rahmat_html("4:50")
+        for text, error in [
+                ("<p>moved</p>", "No fajr, zuhr"),
+                (page.replace("Asr", "Afternoon"), "No asr iqama"),
+                (page.replace("Khutba: 1:30", "soon"), "Could not read jumma 2"),
+                (page.replace("Jumma", "Friday"), "No jumuah times")]:
+            with self.subTest(error), self.assertRaisesRegex(Exception, error):
+                self.parse(sources.RahmatSource(), text=text)
+
     def rowdah_html(self, maghrib_iqamah):
         def row(name, start, iqamah):
             return f"<tr><td>{name}</td><td>{start}</td><th>{iqamah}</th></tr>"
