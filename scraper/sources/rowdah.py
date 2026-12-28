@@ -16,8 +16,8 @@ class RowdahSource(HTMLSource):
         self.display_name = 'Rowdah Centre'
         self.website = 'https://www.rowdahcentre.ca/'
         self.address = '6535 Millcreek Drive, Unit 61, Mississauga, ON L5N 6C1'
-        self.latitude = 43.592915
-        self.longitude = -79.750327
+        self.latitude = 43.59295
+        self.longitude = -79.7448949
 
     def parse(self):
         soup = super().parse()
