@@ -18,8 +18,8 @@ class DarulArqamSource(HTMLSource):
         self.display_name = 'Darul Arqam Musalla'
         self.website = 'https://darularqammusalla.ca/'
         self.address = '3450 Platinum Dr, Bldg 3445, Unit 2, Mississauga, ON L5M 7N4'
-        self.latitude = 43.5368
-        self.longitude = -79.7280
+        self.latitude = 43.5370159
+        self.longitude = -79.7297757
 
     def _time_after_sunset(self, minutes):
         today = self._get_current_time_in_timezone(self._timezone).date()
