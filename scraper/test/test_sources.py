@@ -165,6 +165,28 @@ class TestHTMLSources(SourceTestCase):
         self.assertEqual(jumas, ["1st Jumuah 1:00 PM", "2nd Jumuah 2:00 PM"])
         self.assertEqual(seconds, [utc(13, 0), utc(14, 0)])
 
+    def test_mwcanada(self):
+        def box(label, value):
+            return (f'<div class="e-con"><h2 class="elementor-heading-title">{label}</h2>'
+                    f'<p class="elementor-heading-title">{value}</p></div>')
+        labels = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"]
+        prayers = "".join(box(label, value) for label, value in zip(labels, TIMES[:3] + ["Sunset", TIMES[4]]))
+        page = (prayers + box("Friday Salah - 1st Jummah", "1:00 PM")
+                + box("Friday Salah - 2nd Jummah", "1:45 PM")
+                + '<div class="e-con"><h2 class="elementor-heading-title">Announcements</h2></div>')
+        iqamas, jumas, seconds = self.parse(sources.MWCanadaSource(), text=page)
+        self.assertEqual([iqama["time"] for iqama in iqamas.values()],
+                         TIMES[:3] + ["Sunset", TIMES[4]])
+        self.assertIsNone(iqamas["maghrib"]["seconds_since_midnight_utc"])
+        self.assertEqual(jumas, ["First Prayer: 1:00 PM", "Second Prayer: 1:45 PM"])
+        self.assertEqual(seconds, [utc(13, 0), utc(13, 45)])
+
+        for text, error in [
+                (page.replace("Asr", "Afternoon"), "No asr iqama"),
+                (page.replace("Jummah", "Talk"), "No jumuah times")]:
+            with self.subTest(error), self.assertRaisesRegex(Exception, error):
+                self.parse(sources.MWCanadaSource(), text=text)
+
     def test_mnn(self):
         # rows as on the live page: a name cell, then a td.time cell
         names = ["Fajr", "Sunrise", "Zuhr", "'Asr", "Maghrib", "'Ishaa"]

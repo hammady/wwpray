@@ -12,5 +12,6 @@ from .darultaqwa import DarulTaqwaSource
 from .alezz import AlEzzSource
 from .hicc import HICCSource
 from .darularqam import DarulArqamSource
+from .mwcanada import MWCanadaSource
 from .rahmat import RahmatSource
 from .rowdah import RowdahSource
