@@ -149,7 +149,7 @@ describe('renderTurnstile', () => {
 		(window as unknown as { turnstile: typeof api }).turnstile = api;
 		script.onload?.(new Event('load'));
 		const widget = await pending;
-		expect(api.render).toHaveBeenCalledWith(element, { sitekey: TURNSTILE_SITE_KEY });
+		expect(api.render).toHaveBeenCalledWith(element, { sitekey: TURNSTILE_SITE_KEY, action: 'signup' });
 		expect(widget.getToken()).toBe('token');
 		widget.reset();
 		expect(api.reset).toHaveBeenCalledWith('w1');

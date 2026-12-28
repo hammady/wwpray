@@ -28,6 +28,8 @@ provider:
     SIGNUPS_PER_IP_PER_DAY: ${param:signups_per_ip_per_day}
     # optional, leave unset to accept sign-ups without a CAPTCHA
     TURNSTILE_SECRET_KEY: ${env:TURNSTILE_SECRET_KEY, ''}
+    # the CAPTCHA must have been solved on the stage's website
+    TURNSTILE_HOSTNAMES: ${file(../common-params.yml):${sls:stage}.custom_domain}
   httpApi:
     cors: true
   logs:
