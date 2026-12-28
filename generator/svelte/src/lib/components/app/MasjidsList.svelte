@@ -26,7 +26,7 @@
 		<p>Address: {address}</p>
 
 		{#if latitude != null && longitude != null}
-			{@const dest = getDirectionsDestination({ directions, latitude, longitude })}
+			{@const dest = getDirectionsDestination({ directions, display_name: displayName, address })}
 			<p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
 				<span class="text-base-content/50 text-xs uppercase tracking-wide">Get directions:</span>
 				<a href="https://maps.apple.com/?daddr={dest}" target="_blank" rel="noopener noreferrer" class="font-semibold text-primary no-underline">🗺 Apple Maps</a>

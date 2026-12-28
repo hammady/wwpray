@@ -14,7 +14,7 @@
 
 {#if $filteredMasjids}
 	<div class="w-full">
-		{#each $filteredMasjids as [name, { display_name: displayName, jumas, jumas_seconds_since_midnight_utc: jumasSeconds, last_updated: lastUpdated, latitude, longitude, directions, attribution }], i}
+		{#each $filteredMasjids as [name, { display_name: displayName, jumas, jumas_seconds_since_midnight_utc: jumasSeconds, last_updated: lastUpdated, address, latitude, longitude, directions, attribution }], i}
 			{@const isStale = Date.now() - new Date(lastUpdated + 'Z').getTime() > 86_400_000}
 			<h2>
 				<a href="{GROUP_BY_ROUTES[EGroupBy.Masjid]}#masjid_{name}">
@@ -28,7 +28,7 @@
 			<MasjidLastUpdated {lastUpdated} />
 
 			{#if latitude != null && longitude != null}
-				{@const dest = getDirectionsDestination({ directions, latitude, longitude })}
+				{@const dest = getDirectionsDestination({ directions, display_name: displayName, address })}
 				<p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
 					<span class="text-base-content/50 text-xs uppercase tracking-wide">Get directions:</span>
 					<a href="https://maps.apple.com/?daddr={dest}" target="_blank" rel="noopener noreferrer" class="font-semibold text-primary no-underline">🗺 Apple Maps</a>

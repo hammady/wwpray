@@ -253,11 +253,11 @@ describe('getTimeRemainingForNextPrayer', () => {
 });
 
 describe('getDirectionsDestination', () => {
-	it('uses the coordinates unless the masjid has its own search text', () => {
-		const masjid = { latitude: 43.5, longitude: -79.7 };
-		expect(getDirectionsDestination(masjid)).toBe('43.5,-79.7');
-		expect(getDirectionsDestination({ ...masjid, directions: 'A Musalla, 1 Main St #2' })).toBe(
-			'A%20Musalla%2C%201%20Main%20St%20%232'
+	it('searches by name and address unless the masjid sets its own destination', () => {
+		const masjid = { display_name: 'A Musalla', address: '1 Main St #2' };
+		expect(getDirectionsDestination(masjid)).toBe('A%20Musalla%2C%201%20Main%20St%20%232');
+		expect(getDirectionsDestination({ ...masjid, directions: '43.5,-79.7' })).toBe(
+			'43.5%2C-79.7'
 		);
 	});
 });
