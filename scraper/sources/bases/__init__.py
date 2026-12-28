@@ -3,3 +3,4 @@ from .tma import TMASource
 from .masjidbox import MasjidBoxSource
 from .masjidal import MasjidalSource
 from .html import HTMLSource
+from .prayertimedisplay import PrayerTimeDisplaySource
