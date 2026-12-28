@@ -1,10 +1,6 @@
 import re
-from datetime import datetime, timedelta
-
-import pytz
 
 from .bases import HTMLSource
-from .bases.sunset import sunset_utc_seconds
 
 TIME = r"\d{1,2}:\d{2}\s*[ap]\.?m\.?"
 
@@ -21,14 +17,6 @@ class DarulArqamSource(HTMLSource):
         self.latitude = 43.5370159
         self.longitude = -79.7297757
 
-    def _time_after_sunset(self, minutes):
-        today = self._get_current_time_in_timezone(self._timezone).date()
-        seconds = sunset_utc_seconds(today, self.latitude, self.longitude) + minutes * 60
-        midnight = datetime(today.year, today.month, today.day, tzinfo=pytz.utc)
-        # round to the nearest minute
-        local = (midnight + timedelta(seconds=seconds + 30)).astimezone(pytz.timezone(self._timezone))
-        return f"{local.hour % 12 or 12}:{local.minute:02d} {'am' if local.hour < 12 else 'pm'}"
-
     def parse(self):
         soup = super().parse()
 
@@ -41,15 +29,12 @@ class DarulArqamSource(HTMLSource):
         prayers, *juma_sections = re.split(r"(?:First|\d+\s*(?:st|nd|rd|th))\s+Jumm?u?a\w*\s+Salat\s*:?", text,
                                            flags=re.IGNORECASE)
 
-        iqama_times = []
-        for label in ["Fajr", "Zuhr", "Asr", "Magh?rib", "Isha"]:
-            match = re.search(rf"{label}\s*:\s*(?:({TIME})|(\d+)\s*Min\w*\s+after\s+sunset)",
-                              prayers, re.IGNORECASE)
-            if match is None:
-                raise Exception(f"No {label} iqama found for source: {self.name}")
-            clock_time, minutes = match.groups()
-            iqama_times.append(clock_time or self._time_after_sunset(int(minutes)))
-        iqamas = self.generate_iqamas_output(iqama_times)
+        # Maghrib is taken as written, e.g. "3 Minutes after sunset"
+        match = re.search(rf"Fajr\s*:\s*({TIME})\s*Zuhr\s*:\s*({TIME})\s*Asr\s*:\s*({TIME})"
+                          rf"\s*Magh?rib\s*:\s*(.+?)\s*Isha\s*:\s*({TIME})", prayers, re.IGNORECASE)
+        if match is None:
+            raise Exception("Could not read the iqamas for source: " + self.name)
+        iqamas = self.generate_iqamas_output(list(match.groups()))
 
         jumas = []
         for label, section in zip(self._counter_labels, juma_sections):

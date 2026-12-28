@@ -78,22 +78,18 @@ class TestHTMLSources(SourceTestCase):
     def test_darularqam(self):
         iqamas, jumas, seconds = self.parse(
             sources.DarulArqamSource(), text=self.darularqam_html("3 Minutes after sunset"))
-        # the sun sets at 4:43 PM on the frozen date
-        self.assert_times(iqamas, TIMES[:3] + ["4:46 pm", TIMES[4]])
+        self.assertEqual([iqama["time"] for iqama in iqamas.values()],
+                         TIMES[:3] + ["3 Minutes after sunset", TIMES[4]])
+        self.assertIsNone(iqamas["maghrib"]["seconds_since_midnight_utc"])
         self.assertEqual(jumas, [
             "First Prayer: Arabic Khutbah 12:40 pm (English talk 12:20 pm)",
             "Second Prayer: Arabic Khutbah 1:30 pm (English talk 1:15 pm)"])
         self.assertEqual(seconds, [utc(12, 40), utc(13, 30)])
 
-        iqamas, _, _ = self.parse(sources.DarulArqamSource(), text=self.darularqam_html("4:50 pm"))
-        self.assertEqual(iqamas["maghrib"]["time"], "4:50 pm")
-
-        with self.assertRaisesRegex(Exception, "No Magh\\?rib iqama"):
-            self.parse(sources.DarulArqamSource(), text=self.darularqam_html("at sunset"))
-
         page = self.darularqam_html("4:50 pm")
         for text, error in [
                 ("<p>moved</p>", "No salah timings"),
+                (page.replace("Asr:", "Afternoon:"), "Could not read the iqamas"),
                 (page.replace("Arabic Khutba 1:30 pm", "soon"), "No Second jumuah khutbah"),
                 (page.replace("Salat", "Time"), "No jumuah times")]:
             with self.subTest(error), self.assertRaisesRegex(Exception, error):
