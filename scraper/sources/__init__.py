@@ -11,3 +11,4 @@ from .mic import MICSource
 from .darultaqwa import DarulTaqwaSource
 from .alezz import AlEzzSource
 from .hicc import HICCSource
+from .darularqam import DarulArqamSource
