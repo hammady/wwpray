@@ -38,6 +38,8 @@ export interface IMasjid {
 	last_updated: string;
 	latitude?: number;
 	longitude?: number;
+	/** Destination for directions, where the name and address lead elsewhere. */
+	directions?: string;
 	attribution?: TAttribution;
 }
 

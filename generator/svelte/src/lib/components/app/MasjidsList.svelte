@@ -6,13 +6,13 @@
 	import MasjidLastUpdated from './MasjidLastUpdated.svelte';
 	import PrayerTimeChanged from './PrayerTimeChanged.svelte';
 	import { tw } from 'tail-cn';
-	import { isNextIqama, getIqamaRelativeTime } from '$lib/utils';
+	import { isNextIqama, getIqamaRelativeTime, getDirectionsDestination } from '$lib/utils';
 	import { clock } from '$lib/stores/clock';
 	import { filteredMasjids } from '$lib/stores/masjids';
 </script>
 
 <div class="w-full">
-	{#each $filteredMasjids as [name, { display_name: displayName, last_updated: lastUpdated, address, website, iqamas, jumas, latitude, longitude, attribution }], i}
+	{#each $filteredMasjids as [name, { display_name: displayName, last_updated: lastUpdated, address, website, iqamas, jumas, latitude, longitude, directions, attribution }], i}
 		{@const isStale = Date.now() - new Date(lastUpdated + 'Z').getTime() > 86_400_000}
 		<h2>
 			<a target="_blank" href={website} id="masjid_{name}">
@@ -26,7 +26,7 @@
 		<p>Address: {address}</p>
 
 		{#if latitude != null && longitude != null}
-			{@const dest = `${latitude},${longitude}`}
+			{@const dest = getDirectionsDestination({ directions, display_name: displayName, address })}
 			<p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
 				<span class="text-base-content/50 text-xs uppercase tracking-wide">Get directions:</span>
 				<a href="https://maps.apple.com/?daddr={dest}" target="_blank" rel="noopener noreferrer" class="font-semibold text-primary no-underline">🗺 Apple Maps</a>

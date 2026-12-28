@@ -119,7 +119,7 @@ describe('MasjidMap', () => {
 
 		const content = leaflet.state.markers[0].popup();
 		expect(content).toContain('in 6h 0m');
-		expect(content).toContain('destination=43.5,-79.7');
+		expect(content).toContain('destination=Test%20Masjid%2C%201%20Main%20St');
 		expect(content).toContain('By &lt;X> &amp; &quot;Y&quot;');
 		expect(leaflet.state.markers[1].popup()).toContain('popup-time-past');
 	});

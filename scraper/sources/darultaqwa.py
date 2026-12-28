@@ -20,6 +20,8 @@ class DarulTaqwaSource(Source):
         self.address="1601 Eglinton Ave W, Mississauga, ON L5M 7C"
         self.latitude=43.572885
         self.longitude=-79.691325
+        # Google Maps lists this name about 1 km away, so keep to the coordinates
+        self.directions = f"{self.latitude},{self.longitude}"
 
     def parse(self):
         if self._response is None:

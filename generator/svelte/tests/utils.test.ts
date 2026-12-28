@@ -3,6 +3,7 @@ import path from 'path';
 import { describe, it, expect } from 'vitest';
 import { getNextPrayerForMasjids } from '../src/lib/utils';
 import { getTimeRemainingForNextPrayer } from '../src/lib/utils';
+import { getDirectionsDestination } from '../src/lib/utils';
 import type { IMasjid } from '../src/lib/types';
 
 // Helper to create a masjid with specific iqama times
@@ -248,5 +249,15 @@ describe('getTimeRemainingForNextPrayer', () => {
 		const refPath = path.resolve(__dirname, 'notified_next_prayer_time_remaining_table_correct.csv');
 		const refCsv = fs.readFileSync(refPath, 'utf-8');
 		expect(csv).toBe(refCsv);
+	});
+});
+
+describe('getDirectionsDestination', () => {
+	it('searches by name and address unless the masjid sets its own destination', () => {
+		const masjid = { display_name: 'A Musalla', address: '1 Main St #2' };
+		expect(getDirectionsDestination(masjid)).toBe('A%20Musalla%2C%201%20Main%20St%20%232');
+		expect(getDirectionsDestination({ ...masjid, directions: '43.5,-79.7' })).toBe(
+			'43.5%2C-79.7'
+		);
 	});
 });

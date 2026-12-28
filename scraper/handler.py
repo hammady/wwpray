@@ -52,6 +52,8 @@ def run(event, context):
             # kept even if the fetch fails, since older times may stay on the page
             if getattr(source, "attribution", None):
                 response["masjids"][source.name]["attribution"] = source.attribution
+            if getattr(source, "directions", None):
+                response["masjids"][source.name]["directions"] = source.directions
             # Submit the thread to the executor which will be run immediately
             futures.append(executor.submit(process_source, source))
 
