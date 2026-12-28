@@ -21,7 +21,7 @@ def run(event, context):
     source_class_names = os.environ.get('SOURCES')
     if source_class_names is None:
         raise Exception("No SOURCES set, please set SOURCES environment variable")
-    source_class_names = source_class_names.split(",")
+    source_class_names = [n.strip() for n in source_class_names.split(",") if n.strip()]
 
     @retry(wait=wait_fixed(2), stop=stop_after_attempt(3))
     def process_source(source):
