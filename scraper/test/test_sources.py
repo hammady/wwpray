@@ -68,6 +68,33 @@ class TestHTMLSources(SourceTestCase):
         with self.assertRaisesRegex(Exception, "No jumuah times"):
             self.parse(sources.DarFoundationSource(), text=cells)
 
+    def darularqam_html(self, maghrib):
+        return f"""<div class="pagelayer-service-heading">Salah Timings:</div>
+            <div class="pagelayer-service-text"><div>Fajr:&nbsp; 6:45 AM <br/> Zuhr: 1:00 PM <br/>
+            <div>Asr: 3:30 PM</div><div>Magrib: {maghrib}</div><div>Isha: 7:30 PM</div>
+            <div>First Jumma Salat:</div><div>Talk in English 12:20 pm</div><div>Arabic Khutba 12:40 pm</div>
+            <div>2nd Jumma Salat</div><div>Talk in English 1:15 pm</div><div>Arabic Khutba 1:30 pm</div></div></div></div>"""
+
+    def test_darularqam(self):
+        iqamas, jumas, seconds = self.parse(
+            sources.DarulArqamSource(), text=self.darularqam_html("3 Minutes after sunset"))
+        self.assertEqual([iqama["time"] for iqama in iqamas.values()],
+                         TIMES[:3] + ["3 Minutes after sunset", TIMES[4]])
+        self.assertIsNone(iqamas["maghrib"]["seconds_since_midnight_utc"])
+        self.assertEqual(jumas, [
+            "First Prayer: Arabic Khutbah 12:40 pm (English talk 12:20 pm)",
+            "Second Prayer: Arabic Khutbah 1:30 pm (English talk 1:15 pm)"])
+        self.assertEqual(seconds, [utc(12, 40), utc(13, 30)])
+
+        page = self.darularqam_html("4:50 pm")
+        for text, error in [
+                ("<p>moved</p>", "No salah timings"),
+                (page.replace("Asr:", "Afternoon:"), "Could not read the iqamas"),
+                (page.replace("Arabic Khutba 1:30 pm", "soon"), "No Second jumuah khutbah"),
+                (page.replace("Salat", "Time"), "No jumuah times")]:
+            with self.subTest(error), self.assertRaisesRegex(Exception, error):
+                self.parse(sources.DarulArqamSource(), text=text)
+
     def test_icco(self):
         names = ["fajr", "dhuhr", "asr", "maghrib", "isha"]
         prayers = "".join(
