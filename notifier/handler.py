@@ -302,10 +302,6 @@ def run(event, context):
 
     changes = detect_changes(old_data=old_data, new_data=new_data, save_to_file=old_file_path)
 
-    # replace old file with new one
-    upload_old_file()
-    logger.debug("Old file replaced with new one")
-
     # notify subscribers of changes if any
     if changes is None:
         logger.info("No changes detected, not counting Maghrib changes")
@@ -314,6 +310,10 @@ def run(event, context):
         # notify subscribers
         notify_subscribers(changes)
         logger.debug("Subscribers notified")
+
+    # replace old file with new one only after notifying, so that a failed run can be retried
+    upload_old_file()
+    logger.debug("Old file replaced with new one")
 
     # delete new file
     delete_new_file()

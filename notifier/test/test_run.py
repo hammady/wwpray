@@ -139,6 +139,22 @@ class TestRun(unittest.TestCase):
         with self.assertRaises(ClientError):
             self.run_handler()
 
+    def test_failed_notification_can_be_retried(self, sleep):
+        previous = self.files["data/notified.json"]
+        for call in [self.ses.update_contact_list, self.ses.send_email]:
+            with self.subTest(call):
+                call.side_effect = client_error("BadRequestException")
+                with self.assertRaises(ClientError):
+                    self.run_handler()
+                self.assertEqual(previous, self.files["data/notified.json"])
+                self.s3.delete_object.assert_not_called()
+                call.side_effect = None
+
+        self.ses.send_email.reset_mock()
+        self.run_handler()
+        self.assertEqual(["a@example.com"], self.recipients())
+        self.assertEqual("6:30 AM", self.files["data/notified.json"]["masjids"]["m1"]["iqamas"]["fajr"]["time"])
+
     def test_missing_configuration(self, sleep):
         for missing, message in [("S3_BUCKET", "No S3 bucket"), ("CONTACT_LIST_NAME", "No contact list"),
                                  ("EMAIL_FROM", "No email from"), ("EMAIL_TEMPLATE", "No email template")]:
