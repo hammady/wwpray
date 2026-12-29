@@ -158,10 +158,13 @@ def run(event, context):
         
         ses_client = boto3_client('sesv2')
 
-        # merge existing topics with new topics and return unique topics
+        # merge new topics into existing ones, keeping one topic per name as SES requires
         def merge_topics(existing_topics, new_topics):
-            unique_tuples = {tuple(d.items()) for d in existing_topics + new_topics}
-            return [dict(t) for t in unique_tuples]
+            topics = {topic["TopicName"]: topic for topic in existing_topics}
+            for topic in new_topics:
+                # keep any stored fields that we don't set ourselves
+                topics[topic["TopicName"]] = {**topics.get(topic["TopicName"], {}), **topic}
+            return list(topics.values())
         
         # create structure for new topics from changes
         def convert_changes_to_topics():            

@@ -88,6 +88,21 @@ class TestRun(unittest.TestCase):
         self.ses.send_email.assert_not_called()
         self.s3.delete_object.assert_called_once()
 
+    def test_updates_an_existing_topic_instead_of_duplicating_it(self, sleep):
+        stored = {"Description": "Get email notifications for prayer time updates from this masjid",
+                  "DefaultSubscriptionStatus": "OPT_OUT"}
+        other = {"TopicName": "m2", "DisplayName": "Other", **stored}
+        # SES returns fields we don't send, and the stored name can be out of date
+        self.ses.get_contact_list.return_value = {"Topics": [
+            {"TopicName": "m1", "DisplayName": "Old name", **stored, "SubscriptionManagement": "ENABLED"},
+            other,
+        ]}
+        self.run_handler()
+        topics = self.ses.update_contact_list.call_args.kwargs["Topics"]
+        self.assertCountEqual(
+            [{"TopicName": "m1", "DisplayName": "Masjid", **stored, "SubscriptionManagement": "ENABLED"}, other],
+            topics)
+
     def test_first_run_creates_the_old_file_and_the_contact_list(self, sleep):
         self.download_error = "404"
         self.ses.get_contact_list.side_effect = NotFoundException()
