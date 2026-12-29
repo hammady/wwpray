@@ -45,6 +45,8 @@ class TestRun(unittest.TestCase):
     def download(self, bucket, key, path):
         if key == "data/notified.json" and self.download_error:
             raise client_error(self.download_error)
+        if key not in self.files:
+            raise client_error("404")
         with open(path, "w") as f:
             json.dump(self.files[key], f)
 
@@ -139,21 +141,32 @@ class TestRun(unittest.TestCase):
         with self.assertRaises(ClientError):
             self.run_handler()
 
-    def test_failed_notification_can_be_retried(self, sleep):
-        previous = self.files["data/notified.json"]
-        for call in [self.ses.update_contact_list, self.ses.send_email]:
-            with self.subTest(call):
+    def fajr(self, name):
+        return self.files[f"data/{name}.json"]["masjids"]["m1"]["iqamas"]["fajr"]["time"]
+
+    def test_failed_notification_updates_the_website_and_can_be_retried(self, sleep):
+        for name in ["update_contact_list", "send_email"]:
+            with self.subTest(name):
+                self.setUp()
+                call = getattr(self.ses, name)
                 call.side_effect = client_error("BadRequestException")
                 with self.assertRaises(ClientError):
                     self.run_handler()
-                self.assertEqual(previous, self.files["data/notified.json"])
+                self.assertEqual("6:30 AM", self.fajr("notified"))
+                self.assertEqual("6:00 AM", self.fajr("emailed"))
                 self.s3.delete_object.assert_not_called()
-                call.side_effect = None
 
-        self.ses.send_email.reset_mock()
+                call.side_effect = None
+                self.ses.send_email.reset_mock()
+                self.run_handler()
+                self.assertEqual(["a@example.com"], self.recipients())
+                self.assertEqual("6:30 AM", self.fajr("emailed"))
+
+    def test_compares_emails_with_what_subscribers_were_last_told(self, sleep):
+        self.files["data/notified.json"] = self.files["data/scraped.json"]
+        self.files["data/emailed.json"] = {"masjids": {"m1": masjid("6:00 AM")}}
         self.run_handler()
         self.assertEqual(["a@example.com"], self.recipients())
-        self.assertEqual("6:30 AM", self.files["data/notified.json"]["masjids"]["m1"]["iqamas"]["fajr"]["time"])
 
     def test_missing_configuration(self, sleep):
         for missing, message in [("S3_BUCKET", "No S3 bucket"), ("CONTACT_LIST_NAME", "No contact list"),

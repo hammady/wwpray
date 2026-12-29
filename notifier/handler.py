@@ -2,6 +2,7 @@ import os
 import datetime
 import logging
 import json
+import shutil
 import time
 from copy import deepcopy
 from boto3 import client as boto3_client
@@ -110,33 +111,37 @@ def run(event, context):
         raise Exception("No S3 bucket set, please set S3_BUCKET environment variable")
     new_file_key = 'data/scraped.json'
     new_file_path = '/tmp/scraped.json'
+    # what the website shows: writing it triggers the generator
     old_file_key = 'data/notified.json'
     old_file_path = '/tmp/notified.json'
+    # what subscribers were last told, only replaced once they have been notified
+    emailed_file_key = 'data/emailed.json'
+    emailed_file_path = '/tmp/emailed.json'
 
-    def create_empty_old_file():
-        with open(old_file_path, 'w') as f:
-            json.dump({"masjids": {}}, f)
-            
-    def upload_old_file():
+    def upload_file(path, key):
         s3_client.upload_file(
-            Filename=old_file_path,
+            Filename=path,
             Bucket=bucket_name,
-            Key=old_file_key
+            Key=key
         )
 
-    def download_new_file():
+    def download_file(key, path):
         s3_client.download_file(
             bucket_name,
-            new_file_key,
-            new_file_path
+            key,
+            path
         )
 
-    def download_old_file():
-        s3_client.download_file(
-            bucket_name,
-            old_file_key,
-            old_file_path
-        )
+    def download_if_exists(key, path):
+        try:
+            download_file(key, path)
+        except ClientError as e:
+            code = e.response['Error']['Code']
+            # S3 HEAD Object returns 403 if file doesn't exist in some cases
+            if code == '403' or code == '404':
+                return False
+            raise e
+        return True
 
     def delete_new_file():
         s3_client.delete_object(
@@ -280,27 +285,32 @@ def run(event, context):
         iterate_on_topics_and_send_email_to_subscribers()
 
     # download new file from s3
-    download_new_file()
+    download_file(new_file_key, new_file_path)
     logger.debug("New file downloaded")
     
     # download old file from s3
-    try:
-        download_old_file()
+    if download_if_exists(old_file_key, old_file_path):
         logger.debug("Old file downloaded")
-    except ClientError as e:
-        code = e.response['Error']['Code']
-        # S3 HEAD Object returns 403 if file doesn't exist in some cases
-        if code == '403' or code == '404':
-            create_empty_old_file()
-            logger.debug("Old file not found, created empty one")
-        else:
-            raise e
+    else:
+        with open(old_file_path, 'w') as f:
+            json.dump({"masjids": {}}, f)
+        logger.debug("Old file not found, created empty one")
 
-    # detect changes
-    old_data = read_json(old_file_path)
+    if not download_if_exists(emailed_file_key, emailed_file_path):
+        # start from the old file, and save it before that one is replaced below
+        shutil.copyfile(old_file_path, emailed_file_path)
+        upload_file(emailed_file_path, emailed_file_key)
+        logger.debug("Emailed file not found, created it from the old file")
+
     new_data = read_json(new_file_path)
 
-    changes = detect_changes(old_data=old_data, new_data=new_data, save_to_file=old_file_path)
+    # replace old file first, so that the website is updated even if notifying fails
+    detect_changes(old_data=read_json(old_file_path), new_data=new_data, save_to_file=old_file_path)
+    upload_file(old_file_path, old_file_key)
+    logger.debug("Old file replaced with new one")
+
+    # detect changes since subscribers were last notified
+    changes = detect_changes(old_data=read_json(emailed_file_path), new_data=new_data, save_to_file=emailed_file_path)
 
     # notify subscribers of changes if any
     if changes is None:
@@ -311,9 +321,8 @@ def run(event, context):
         notify_subscribers(changes)
         logger.debug("Subscribers notified")
 
-    # replace old file with new one only after notifying, so that a failed run can be retried
-    upload_old_file()
-    logger.debug("Old file replaced with new one")
+    # replaced only now, so that a failed run can be retried
+    upload_file(emailed_file_path, emailed_file_key)
 
     # delete new file
     delete_new_file()
