@@ -22,7 +22,7 @@ dayjs.extend(relativeTime);
 dayjs.extend(calendar);
 dayjs.extend(customParseFormat);
 
-/** Builds a mailto: link for sending feedback or requesting a new masjid be added. */
+/** Builds a mailto: link for sending feedback. Missing masjids are added through Masjidbox instead. */
 export const getFeedbackMailtoLink = () => {
 	const subject = encodeURIComponent(FEEDBACK_EMAIL_SUBJECT);
 	const body = encodeURIComponent(FEEDBACK_EMAIL_BODY);

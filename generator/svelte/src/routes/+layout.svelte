@@ -65,12 +65,12 @@
 			<a
 				href={getFeedbackMailtoLink()}
 				class="flex items-start gap-1.5 text-sm text-base-content/60 hover:text-base-content transition-colors no-underline"
-				title="Send feedback or request a masjid be added"
+				title="Send feedback about WWPray"
 			>
 				<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true">
 					<path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0a2.25 2.25 0 0 0-2.25-2.25h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
 				</svg>
-				<span>Feedback / Request a Masjid</span>
+				<span>Feedback</span>
 			</a>
 			<a
 				href={MASJIDBOX_SUGGEST_URL}

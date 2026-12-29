@@ -100,7 +100,7 @@ Create `svelte/.env.local` with the following:
 # Base URL of the subscriptions API (used by the "Get iqama change alerts" form)
 PUBLIC_SUBSCRIPTIONS_BASE_URL=https://your-api-endpoint
 
-# Email address used for the "Feedback / Request a Masjid" mailto link
+# Email address used for the "Feedback" mailto link
 PUBLIC_FEEDBACK_EMAIL=hello@dev.wwpray.net
 ```
 
@@ -126,7 +126,8 @@ The app will be available at **http://localhost:5173**.
 
 ## Masjidbox "Add a masjid" link
 
-The site links to Masjidbox's page for adding a missing masjid. For the addition
+The site links to Masjidbox's page for adding a missing masjid. This is the only
+way to add a masjid; the "Feedback" link is for feedback only. For the addition
 to be credited to our project, create a **publishable** key (`mbx_pk_live_...`)
 in the [Masjidbox console](https://hub.masjidbox.com/console), allow the site's
 origin on it, and save it as the `MASJIDBOX_PUBLISHABLE_KEY` repository variable
