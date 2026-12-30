@@ -66,8 +66,9 @@ functions:
   s3fileHandler:
     handler: handler.run
     timeout: 300 # emails are sent one at a time, about 10 per second
-    # an automatic retry would email again those reached before the failure
-    maximumRetryAttempts: 0
+    # a retry emails the changes left in data/changes.json
+    # those reached before the failure get the email again
+    maximumRetryAttempts: 2
     events:
       # Invoke Lambda function each time a new object is created in the bucket
       # the generator service, which owns the bucket, sends its events to EventBridge

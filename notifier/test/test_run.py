@@ -37,6 +37,7 @@ class TestRun(unittest.TestCase):
         self.s3 = MagicMock()
         self.s3.download_file.side_effect = self.download
         self.s3.upload_file.side_effect = self.upload
+        self.s3.delete_object.side_effect = lambda Bucket, Key: self.files.pop(Key, None)
         self.ses = MagicMock()
         self.ses.exceptions = SimpleNamespace(NotFoundException=NotFoundException)
         self.ses.get_contact_list.return_value = {"Topics": []}
@@ -77,7 +78,7 @@ class TestRun(unittest.TestCase):
         self.assertEqual("m1", sent["ListManagementOptions"]["TopicName"])
         self.assertEqual("m1", self.ses.update_contact_list.call_args.kwargs["Topics"][0]["TopicName"])
         self.assertEqual("6:30 AM", self.files["data/notified.json"]["masjids"]["m1"]["iqamas"]["fajr"]["time"])
-        self.s3.delete_object.assert_called_once_with(Bucket="bucket", Key="data/scraped.json")
+        self.assertEqual(["data/notified.json"], list(self.files))
 
     def test_stops_at_an_empty_page(self, sleep):
         self.ses.list_contacts.return_value = {"Contacts": [], "NextToken": "next"}
@@ -88,7 +89,7 @@ class TestRun(unittest.TestCase):
         self.files["data/scraped.json"] = self.files["data/notified.json"]
         self.assertEqual("Changes: None", self.run_handler())
         self.ses.send_email.assert_not_called()
-        self.s3.delete_object.assert_called_once()
+        self.assertEqual(["data/notified.json"], list(self.files))
 
     def test_updates_an_existing_topic_instead_of_duplicating_it(self, sleep):
         stored = {"Description": "Get email notifications for prayer time updates from this masjid",
@@ -142,7 +143,21 @@ class TestRun(unittest.TestCase):
             self.run_handler()
 
     def fajr(self, name):
-        return self.files[f"data/{name}.json"]["masjids"]["m1"]["iqamas"]["fajr"]["time"]
+        data = self.files[f"data/{name}.json"]
+        return data.get("masjids", data)["m1"]["iqamas"]["fajr"]["time"]
+
+    def fail_to_send(self):
+        self.ses.send_email.side_effect = client_error("BadRequestException")
+        with self.assertRaises(ClientError):
+            self.run_handler()
+
+    def send_again(self):
+        self.ses.send_email.reset_mock(side_effect=True)
+        return self.run_handler()
+
+    def sent_data(self):
+        template = self.ses.send_email.call_args.kwargs["Content"]["Template"]
+        return json.loads(template["TemplateData"])
 
     def test_failed_notification_updates_the_website_and_can_be_retried(self, sleep):
         for name in ["update_contact_list", "send_email"]:
@@ -153,20 +168,63 @@ class TestRun(unittest.TestCase):
                 with self.assertRaises(ClientError):
                     self.run_handler()
                 self.assertEqual("6:30 AM", self.fajr("notified"))
-                self.assertEqual("6:00 AM", self.fajr("emailed"))
-                self.s3.delete_object.assert_not_called()
+                self.assertEqual("6:30 AM", self.fajr("changes"))
+                self.assertNotIn("data/scraped.json", self.files)
 
                 call.side_effect = None
                 self.ses.send_email.reset_mock()
                 self.run_handler()
                 self.assertEqual(["a@example.com"], self.recipients())
-                self.assertEqual("6:30 AM", self.fajr("emailed"))
+                self.assertEqual(["data/notified.json"], list(self.files))
 
-    def test_compares_emails_with_what_subscribers_were_last_told(self, sleep):
-        self.files["data/notified.json"] = self.files["data/scraped.json"]
-        self.files["data/emailed.json"] = {"masjids": {"m1": masjid("6:00 AM")}}
+    def test_saves_changes_before_replacing_the_notified_file(self, sleep):
         self.run_handler()
-        self.assertEqual(["a@example.com"], self.recipients())
+        self.assertEqual(["data/changes.json", "data/notified.json"],
+                         [call.kwargs["Key"] for call in self.s3.upload_file.call_args_list])
+
+    def test_next_scrape_sends_the_pending_changes_with_the_latest_times(self, sleep):
+        self.fail_to_send()
+        latest = masjid("6:30 AM")
+        latest["jumas"] = ["2:00 PM"]
+        self.files["data/scraped.json"] = {"masjids": {"m1": latest, "m2": masjid("5:00 AM")}}
+        self.send_again()
+        topics = [call.kwargs["ListManagementOptions"]["TopicName"]
+                  for call in self.ses.send_email.call_args_list]
+        self.assertCountEqual(["m1", "m2"], topics)
+        data = [json.loads(call.kwargs["Content"]["Template"]["TemplateData"])
+                for call in self.ses.send_email.call_args_list]
+        m1 = data[topics.index("m1")]
+        self.assertTrue(m1["iqamas"]["fajr"]["changed"])
+        self.assertEqual(["2:00 PM"], m1["jumas"])
+        self.assertEqual(["data/notified.json"], list(self.files))
+
+    def test_next_scrape_without_changes_keeps_the_pending_highlights(self, sleep):
+        latest = masjid("6:00 AM")
+        latest["jumas"] = ["2:00 PM"]
+        self.files["data/scraped.json"] = {"masjids": {"m1": latest}}
+        self.fail_to_send()
+        self.files["data/scraped.json"] = {"masjids": {"m1": latest}}
+        self.send_again()
+        self.assertTrue(self.sent_data()["jumas_changed"])
+
+    def test_website_is_updated_while_emails_keep_failing(self, sleep):
+        self.fail_to_send()
+        self.files["data/scraped.json"] = {"masjids": {"m1": masjid("6:45 AM")}}
+        self.fail_to_send()
+        self.assertEqual("6:45 AM", self.fajr("notified"))
+        self.assertEqual("6:45 AM", self.fajr("changes"))
+
+    def test_pending_changes_of_a_removed_masjid_are_dropped(self, sleep):
+        self.fail_to_send()
+        self.files["data/scraped.json"] = {"masjids": {}}
+        self.assertEqual("Changes: None", self.send_again())
+        self.ses.send_email.assert_not_called()
+
+    def test_nothing_to_do_without_scraped_or_changes_files(self, sleep):
+        del self.files["data/scraped.json"]
+        self.assertEqual("Changes: None", self.run_handler())
+        self.s3.upload_file.assert_not_called()
+        self.s3.delete_object.assert_not_called()
 
     def test_missing_configuration(self, sleep):
         for missing, message in [("S3_BUCKET", "No S3 bucket"), ("CONTACT_LIST_NAME", "No contact list"),
