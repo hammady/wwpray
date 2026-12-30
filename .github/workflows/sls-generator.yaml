@@ -24,6 +24,7 @@ jobs:
   test-and-deploy:
     name: Test and (if push) deploy
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v7
