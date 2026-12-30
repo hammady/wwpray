@@ -65,8 +65,10 @@ jobs:
         env:
           TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
           MASJIDBOX_PUBLISHABLE_KEY: ${{ vars.MASJIDBOX_PUBLISHABLE_KEY }}
+        # a deploy takes about 2 minutes, a stalled one has taken an hour
+        timeout-minutes: 15
         run: |
-          serverless deploy \
+          ../scripts/sls-deploy.sh \
             --region ${{ vars.AWS_REGION }} \
             --stage ${{ vars.SLSSTAGE }} \
             --verbose

@@ -68,8 +68,10 @@ jobs:
         working-directory: subscriber
         env:
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+        # a deploy takes about 2 minutes, a stalled one has taken an hour
+        timeout-minutes: 15
         run: |
-          serverless deploy \
+          ../scripts/sls-deploy.sh \
             --region ${{ vars.AWS_REGION }} \
             --stage ${{ vars.SLSSTAGE }} \
             --verbose
