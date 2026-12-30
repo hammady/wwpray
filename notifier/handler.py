@@ -304,7 +304,11 @@ def run(event, context):
         logger.warning(f"Found changes not emailed yet: {list(pending)}")
     changes = pending
 
-    # there is no scraped file when retrying: it is deleted once its changes are saved
+    # there is usually no scraped file when retrying: it is deleted once its changes are saved.
+    # Read it even if there are pending changes, as both files exist if a run failed
+    # between saving the changes and deleting it, or if emails were still failing at
+    # the next scrape. Recomputing then is safe (same changes, merged with the pending
+    # ones) and keeps the website updated.
     if download_if_exists(scraped_file_key, scraped_file_path):
         logger.debug("Scraped file downloaded")
         if download_if_exists(notified_file_key, notified_file_path):
