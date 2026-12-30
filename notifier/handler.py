@@ -98,6 +98,22 @@ def detect_changes(old_data, new_data, save_to_file=None):
         # return only the masjids that changed
         return {k: v for k, v in new_data["masjids"].items() if k in changes.keys()}
 
+def merge_changes(pending, changes, published):
+    """Changes still to be emailed: those a previous run couldn't send, plus the new ones."""
+    merged = dict(changes)
+    for key, old_value in pending.items():
+        if key not in published:
+            continue
+        # email the latest times, still highlighting what changed before
+        value = deepcopy(published[key])
+        for iqama_key, iqama in (value.get("iqamas") or {}).items():
+            if (old_value.get("iqamas") or {}).get(iqama_key, {}).get("changed"):
+                iqama["changed"] = True
+        if old_value.get("jumas_changed"):
+            value["jumas_changed"] = True
+        merged[key] = value
+    return merged
+
 def run(event, context):
     current_time = datetime.datetime.now().time()
     name = context.function_name
@@ -108,40 +124,42 @@ def run(event, context):
     bucket_name = os.environ.get('S3_BUCKET')
     if bucket_name is None:
         raise Exception("No S3 bucket set, please set S3_BUCKET environment variable")
-    new_file_key = 'data/scraped.json'
-    new_file_path = '/tmp/scraped.json'
-    old_file_key = 'data/notified.json'
-    old_file_path = '/tmp/notified.json'
+    # what the scraper wrote, deleted once its changes are saved
+    scraped_file_key = 'data/scraped.json'
+    scraped_file_path = '/tmp/scraped.json'
+    # what the website shows: writing it triggers the generator
+    notified_file_key = 'data/notified.json'
+    notified_file_path = '/tmp/notified.json'
+    # changes still to be emailed, deleted once they are
+    changes_file_key = 'data/changes.json'
+    changes_file_path = '/tmp/changes.json'
 
-    def create_empty_old_file():
-        with open(old_file_path, 'w') as f:
-            json.dump({"masjids": {}}, f)
-            
-    def upload_old_file():
+    def upload_file(path, key):
         s3_client.upload_file(
-            Filename=old_file_path,
+            Filename=path,
             Bucket=bucket_name,
-            Key=old_file_key
+            Key=key
         )
 
-    def download_new_file():
-        s3_client.download_file(
-            bucket_name,
-            new_file_key,
-            new_file_path
-        )
+    def download_if_exists(key, path):
+        try:
+            s3_client.download_file(
+                bucket_name,
+                key,
+                path
+            )
+        except ClientError as e:
+            code = e.response['Error']['Code']
+            # S3 HEAD Object returns 403 if file doesn't exist in some cases
+            if code == '403' or code == '404':
+                return False
+            raise e
+        return True
 
-    def download_old_file():
-        s3_client.download_file(
-            bucket_name,
-            old_file_key,
-            old_file_path
-        )
-
-    def delete_new_file():
+    def delete_file(key):
         s3_client.delete_object(
             Bucket=bucket_name,
-            Key=new_file_key
+            Key=key
         )
  
     def notify_subscribers(changes):
@@ -279,44 +297,58 @@ def run(event, context):
         create_or_update_contact_list(new_topics)
         iterate_on_topics_and_send_email_to_subscribers()
 
-    # download new file from s3
-    download_new_file()
-    logger.debug("New file downloaded")
-    
-    # download old file from s3
-    try:
-        download_old_file()
-        logger.debug("Old file downloaded")
-    except ClientError as e:
-        code = e.response['Error']['Code']
-        # S3 HEAD Object returns 403 if file doesn't exist in some cases
-        if code == '403' or code == '404':
-            create_empty_old_file()
-            logger.debug("Old file not found, created empty one")
+    # changes left by a run that failed to email them
+    pending = {}
+    if download_if_exists(changes_file_key, changes_file_path):
+        pending = read_json(changes_file_path)
+        logger.warning(f"Found changes not emailed yet: {list(pending)}")
+    changes = pending
+
+    # there is usually no scraped file when retrying: it is deleted once its changes are saved.
+    # Read it even if there are pending changes, as both files exist if a run failed
+    # between saving the changes and deleting it, or if emails were still failing at
+    # the next scrape. Recomputing then is safe (same changes, merged with the pending
+    # ones) and keeps the website updated.
+    if download_if_exists(scraped_file_key, scraped_file_path):
+        logger.debug("Scraped file downloaded")
+        if download_if_exists(notified_file_key, notified_file_path):
+            logger.debug("Notified file downloaded")
         else:
-            raise e
+            with open(notified_file_path, 'w') as f:
+                json.dump({"masjids": {}}, f)
+            logger.debug("Notified file not found, created empty one")
 
-    # detect changes
-    old_data = read_json(old_file_path)
-    new_data = read_json(new_file_path)
+        new_changes = detect_changes(old_data=read_json(notified_file_path),
+                                     new_data=read_json(scraped_file_path),
+                                     save_to_file=notified_file_path)
+        published = read_json(notified_file_path)["masjids"]
+        changes = merge_changes(pending, new_changes or {}, published)
 
-    changes = detect_changes(old_data=old_data, new_data=new_data, save_to_file=old_file_path)
+        # save the changes first: once the notified file is replaced they can't be detected again
+        if changes:
+            with open(changes_file_path, 'w') as f:
+                json.dump(changes, f, indent=4)
+            upload_file(changes_file_path, changes_file_key)
+            logger.debug("Changes saved")
 
-    # replace old file with new one
-    upload_old_file()
-    logger.debug("Old file replaced with new one")
+        # replace the notified file before emailing, so that the website is updated even if that fails
+        upload_file(notified_file_path, notified_file_key)
+        logger.debug("Notified file replaced")
+
+        delete_file(scraped_file_key)
+        logger.debug("Scraped file deleted")
 
     # notify subscribers of changes if any
-    if changes is None:
+    if not changes:
         logger.info("No changes detected, not counting Maghrib changes")
-    else:
-        logger.info("Changes detected")
-        # notify subscribers
-        notify_subscribers(changes)
-        logger.debug("Subscribers notified")
+        return "Changes: None"
 
-    # delete new file
-    delete_new_file()
-    logger.debug("New file deleted")
+    logger.info("Changes detected")
+    # a failure here keeps the changes file, and Lambda retries the run
+    notify_subscribers(changes)
+    logger.debug("Subscribers notified")
+
+    delete_file(changes_file_key)
+    logger.debug("Changes file deleted")
 
     return f"Changes: {changes}"
