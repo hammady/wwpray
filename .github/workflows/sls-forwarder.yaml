@@ -27,6 +27,7 @@ jobs:
   test-and-deploy:
     name: Test and (if push) deploy
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -66,8 +67,10 @@ jobs:
       - name: Package and deploy
         if: github.event_name == 'push'
         working-directory: forwarder
+        # a deploy takes about 2 minutes, a stalled one has taken an hour
+        timeout-minutes: 15
         run: |
-          serverless deploy \
+          ../scripts/sls-deploy.sh \
             --region ${{ vars.AWS_REGION }} \
             --stage ${{ vars.SLSSTAGE }} \
             --verbose
