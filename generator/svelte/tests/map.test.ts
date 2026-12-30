@@ -58,6 +58,8 @@ const leaflet = vi.hoisted(() => {
 vi.mock('leaflet', () => ({ default: leaflet.api }));
 
 import MasjidMap from '../src/lib/components/app/MasjidMap.svelte';
+import { userLocation } from '../src/lib/stores/location';
+import { get } from 'svelte/store';
 
 const TUESDAY = '2026-12-08T12:00:00Z';
 const FRIDAY = '2026-12-11T18:30:00Z';
@@ -77,6 +79,7 @@ beforeEach(() => {
 	Object.values(leaflet.state.map).forEach((fn) => fn.mockClear());
 	leaflet.api.map.mockClear();
 	geolocation(undefined);
+	userLocation.set(null);
 });
 
 afterEach(() => {
@@ -176,6 +179,7 @@ describe('MasjidMap', () => {
 		expect(leaflet.state.map.setView).toHaveBeenCalledWith([1, 2], 13);
 		expect(leaflet.state.map.fitBounds).not.toHaveBeenCalled();
 		expect(container.querySelector('.location-message')).toBeNull();
+		expect(get(userLocation)).toEqual({ latitude: 1, longitude: 2 });
 	});
 
 	it('shows all masjids when location is refused, with a dismissable note', async () => {

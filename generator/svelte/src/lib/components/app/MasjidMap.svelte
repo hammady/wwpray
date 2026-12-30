@@ -9,6 +9,7 @@
 		getDirectionsDestination
 	} from '$lib/utils';
 	import { clock } from '$lib/stores/clock';
+	import { userLocation } from '$lib/stores/location';
 
 	export let masjids: [string, IMasjid][];
 	export let showJumas: boolean = false;
@@ -282,6 +283,7 @@
 						(pos) => {
 							locationMessage = null;
 							const { latitude, longitude } = pos.coords;
+							userLocation.set({ latitude, longitude });
 							const userLatLng = L.latLng(latitude, longitude);
 
 							map!.setView(userLatLng, 13);

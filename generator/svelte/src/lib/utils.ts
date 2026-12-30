@@ -4,7 +4,7 @@ import calendar from 'dayjs/plugin/calendar';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import utc from 'dayjs/plugin/utc';
 import { PUBLIC_FEEDBACK_EMAIL } from '$env/static/public';
-import type { IMasjid, TPrayer, TAttribution } from './types';
+import type { IMasjid, TPrayer, TAttribution, TCoordinates } from './types';
 import {
 	EDay,
 	EGroupBy,
@@ -335,4 +335,55 @@ export const getAttributionLinks = (attribution: TAttribution | undefined) => {
 		links.push({ label: 'Claim this masjid', url: attribution.claim_url });
 	}
 	return links;
+};
+
+const EARTH_RADIUS_KM = 6371;
+const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+
+/** Straight-line (great-circle) distance in km between two coordinates, or null if unavailable. */
+export const getDistanceKm = (
+	from: TCoordinates | null,
+	to: { latitude?: number; longitude?: number }
+): number | null => {
+	if (!from || typeof to.latitude !== 'number' || typeof to.longitude !== 'number') {
+		return null;
+	}
+	const dLat = toRadians(to.latitude - from.latitude);
+	const dLon = toRadians(to.longitude - from.longitude);
+	const lat1 = toRadians(from.latitude);
+	const lat2 = toRadians(to.latitude);
+
+	const a =
+		Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+		Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+	const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+	return EARTH_RADIUS_KM * c;
+};
+
+/** Formats a distance in kilometers for display (e.g. "450 m" or "2.3 km"). */
+export const formatDistance = (distanceKm: number | null): string | null => {
+	if (distanceKm == null) return null;
+	const meters = Math.round(distanceKm * 1000);
+	if (meters < 1000) {
+		return `${meters} m`;
+	}
+	return `${distanceKm.toFixed(1)} km`;
+};
+
+/** Returns a new array of masjids sorted closest-first relative to userLocation. */
+export const sortMasjidsByDistance = (
+	masjids: [string, IMasjid][],
+	userLocation: TCoordinates | null
+) => {
+	if (!userLocation) return [...masjids];
+	return [...masjids].sort((a, b) => {
+		const aDist = getDistanceKm(userLocation, a[1]);
+		const bDist = getDistanceKm(userLocation, b[1]);
+
+		if (aDist == null && bDist == null) return 0;
+		if (aDist == null) return 1;
+		if (bDist == null) return -1;
+
+		return aDist - bDist;
+	});
 };

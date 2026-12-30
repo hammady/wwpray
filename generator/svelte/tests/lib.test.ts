@@ -14,8 +14,9 @@ import { subscribeToMasjid } from '../src/lib/service';
 import { MASJIDBOX_SUGGEST_URL, openMasjidboxSuggest } from '../src/lib/masjidbox';
 import { TURNSTILE_SITE_KEY, renderTurnstile } from '../src/lib/turnstile';
 import { toast, toasts } from '../src/lib/stores/toast';
+import { locating, requestSortByDistance, sortBy, userLocation } from '../src/lib/stores/location';
 import { clock } from '../src/lib/stores/clock';
-import { EAlertType, TOAST_TIMEOUT } from '../src/lib/constants';
+import { EAlertType, ESortBy, TOAST_TIMEOUT } from '../src/lib/constants';
 import * as utils from '../src/lib/utils';
 import { masjid, PRAYERS } from './setup';
 
@@ -23,6 +24,10 @@ beforeEach(() => {
 	vi.useFakeTimers();
 	// a Tuesday, 12:00 UTC
 	vi.setSystemTime(new Date('2026-12-08T12:00:00Z'));
+	userLocation.set(null);
+	sortBy.set(ESortBy.Time);
+	locating.set(false);
+	toasts.set([]);
 });
 
 afterEach(() => {
@@ -225,5 +230,80 @@ describe('utils', () => {
 
 	it('lists a provider\'s links only when there is one', () => {
 		expect(utils.getAttributionLinks(undefined)).toEqual([]);
+	});
+
+	it('calculates, formats and sorts by straight-line distance', () => {
+		const user = { latitude: 43.5, longitude: -79.7 };
+		expect(utils.getDistanceKm(null, { latitude: 43.5, longitude: -79.7 })).toBeNull();
+		expect(utils.getDistanceKm(user, { latitude: undefined, longitude: -79.7 })).toBeNull();
+		expect(utils.getDistanceKm(user, { latitude: 43.5, longitude: -79.7 })).toBe(0);
+
+		const km = utils.getDistanceKm(user, { latitude: 43.586899, longitude: -79.675926 });
+		expect(km).not.toBeNull();
+		expect(km as number).toBeGreaterThan(9.5);
+		expect(km as number).toBeLessThan(10.5);
+
+		expect(utils.formatDistance(null)).toBeNull();
+		expect(utils.formatDistance(0.456)).toBe('456 m');
+		expect(utils.formatDistance(2.34)).toBe('2.3 km');
+
+		const far = masjid({ display_name: 'Far', latitude: 43.7, longitude: -79.7 });
+		const near = masjid({ display_name: 'Near', latitude: 43.51, longitude: -79.7 });
+		const noCoords = masjid({ display_name: 'No Coords', latitude: undefined, longitude: undefined });
+		const list: [string, typeof far][] = [
+			['far', far],
+			['none1', noCoords],
+			['near', near],
+			['none2', noCoords]
+		];
+
+		expect(utils.sortMasjidsByDistance(list, null).map(([id]) => id)).toEqual([
+			'far',
+			'none1',
+			'near',
+			'none2'
+		]);
+		expect(utils.sortMasjidsByDistance(list, user).map(([id]) => id)).toEqual([
+			'near',
+			'far',
+			'none1',
+			'none2'
+		]);
+	});
+});
+
+describe('location store', () => {
+	const setGeolocation = (getCurrentPosition?: (ok: (p: { coords: { latitude: number; longitude: number } }) => void, err: () => void) => void) =>
+		Object.defineProperty(navigator, 'geolocation', {
+			configurable: true,
+			value: getCurrentPosition && { getCurrentPosition }
+		});
+
+	it('errors when geolocation is unavailable', async () => {
+		setGeolocation(undefined);
+		expect(await requestSortByDistance()).toBe(false);
+		expect(get(sortBy)).toBe(ESortBy.Time);
+		expect(get(toasts)[0]).toMatchObject({ type: EAlertType.Error });
+	});
+
+	it('requests position once and reuses cached location afterwards', async () => {
+		const getCurrentPosition = vi.fn((ok) => ok({ coords: { latitude: 43.5, longitude: -79.7 } }));
+		setGeolocation(getCurrentPosition);
+		expect(await requestSortByDistance()).toBe(true);
+		expect(get(userLocation)).toEqual({ latitude: 43.5, longitude: -79.7 });
+		expect(get(sortBy)).toBe(ESortBy.Distance);
+
+		sortBy.set(ESortBy.Time);
+		expect(await requestSortByDistance()).toBe(true);
+		expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+		expect(get(sortBy)).toBe(ESortBy.Distance);
+	});
+
+	it('shows an error toast when location access is denied', async () => {
+		setGeolocation((_ok, err) => err());
+		expect(await requestSortByDistance()).toBe(false);
+		expect(get(userLocation)).toBeNull();
+		expect(get(sortBy)).toBe(ESortBy.Time);
+		expect(get(toasts)[0]).toMatchObject({ type: EAlertType.Error });
 	});
 });
