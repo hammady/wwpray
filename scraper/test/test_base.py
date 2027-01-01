@@ -1,19 +1,19 @@
 from unittest import TestCase
 from sources.bases.base import Source
 from datetime import datetime
-from zoneinfo import ZoneInfo
+import pytz
 
 class TestSource(TestCase):
     timezone = "America/Toronto"
     # calculate the timezone offset in seconds
     now = datetime.now()
-    timezone_offset = now.replace(tzinfo=ZoneInfo(timezone)).utcoffset().total_seconds()
+    timezone_offset = pytz.timezone(timezone).localize(now).utcoffset().total_seconds()
 
     seconds_in_hour = 3600
 
     def test_timezone_offset(self):
         # Toronto is in EST (UTC-5) during the winter and EDT (UTC-4) during the summer
-        dst_adjustment = ZoneInfo(self.timezone).dst(self.now).total_seconds()
+        dst_adjustment = pytz.timezone(self.timezone).dst(self.now).total_seconds()
         self.assertEqual(self.timezone_offset, -5 * self.seconds_in_hour + dst_adjustment)
 
     def assert_time_equals(self, time_string, expected_seconds_since_midnight):
