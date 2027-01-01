@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 from datetime import datetime
 
-import pytz
+from zoneinfo import ZoneInfo
 
 from sources.bases.masjidbox import MasjidBoxSource
 
@@ -18,7 +18,7 @@ def _day(date, jumuah=None, isha="19:30"):
 
 class TestMasjidBoxSource(unittest.TestCase):
     def setUp(self):
-        now = pytz.timezone("America/Toronto").localize(datetime(2026, 12, 8, 9, 0))
+        now = datetime(2026, 12, 8, 9, 0, tzinfo=ZoneInfo("America/Toronto"))
         patcher = patch.object(MasjidBoxSource, "_get_current_time_in_timezone", return_value=now)
         patcher.start()
         self.addCleanup(patcher.stop)
