@@ -248,7 +248,7 @@ class TestJSONSources(SourceTestCase):
         self.assertEqual(seconds, [utc(13, 30)])
 
     def test_masjidal(self):
-        for klass, extra in [(sources.AlfalahSource, "2:30PM"), (sources.HICCSource, "3:30 PM")]:
+        for klass, extra in [(sources.HICCSource, "3:30 PM")]:
             with self.subTest(klass.__name__):
                 iqama = dict(zip(PRAYERS, TIMES), jummah1="1:00 PM")
                 iqamas, jumas, _ = self.parse(klass(), payload={"status": "success", "data": {"iqama": iqama}})
@@ -256,21 +256,22 @@ class TestJSONSources(SourceTestCase):
                 self.assertEqual(jumas, ["First Prayer: 1:00 PM", f"Second Prayer: {extra}"])
 
         with self.assertRaisesRegex(Exception, "status: error, message: nope"):
-            self.parse(sources.AlfalahSource(), payload={"status": "error", "message": "nope"})
+            self.parse(sources.HICCSource(), payload={"status": "error", "message": "nope"})
 
     def test_tma(self):
         day_of_year = NOW.timetuple().tm_yday
         earlier = dict(zip(["fajr", "dhuhr", "asr", "maghrib", "isha"], TIMES))
         # today only changes Isha, the rest carries over from an earlier day
         days = {str(day_of_year - 3): earlier, str(day_of_year): {"isha": "8:00 PM"}}
-        jumas_payload = [{"timeDesc": "1:00 PM", "locationDesc": "Main hall"}]
-        for klass in [sources.MICSource, sources.ShalimarSource]:
+        jumas_payload = [{"timeDesc": "1:00 PM", "locationDesc": "Main hall"},
+                         {"timeDesc": "2:00 PM", "locationDesc": ""}]
+        for klass in [sources.AlfalahSource, sources.MICSource, sources.ShalimarSource]:
             with self.subTest(klass.__name__):
                 payload = {"masjid": {"iqamas": days, "jumas": jumas_payload}}
                 iqamas, jumas, seconds = self.parse(klass(), payload=payload)
                 self.assert_times(iqamas, TIMES[:4] + ["8:00 PM"])
-                self.assertEqual(jumas, ["1:00 PM - Main hall"])
-                self.assertEqual(seconds, [utc(13, 0)])
+                self.assertEqual(jumas, ["1:00 PM - Main hall", "2:00 PM"])
+                self.assertEqual(seconds, [utc(13, 0), utc(14, 0)])
 
     def test_tma_without_all_five_prayers(self):
         for days in [{}, {"5": {"fajr": "6:00 AM"}}]:

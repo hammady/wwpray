@@ -68,6 +68,8 @@ class TMASource(Source):
             [collected[key] for key in self._five_prayers]
         )
 
-        jumas = [f"{juma['timeDesc']} - {juma['locationDesc']}" for juma in masjid["jumas"]]
+        # some masjids leave the location empty
+        jumas = [" - ".join(filter(None, [juma["timeDesc"], juma["locationDesc"]]))
+                 for juma in masjid["jumas"]]
 
         return iqamas, jumas, self.parse_jumas(jumas)
