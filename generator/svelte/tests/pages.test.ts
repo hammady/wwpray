@@ -46,7 +46,9 @@ const dataFile = path.resolve(__dirname, '../src/routes/notified.json');
 const hadDataFile = fs.existsSync(dataFile);
 
 beforeAll(() => {
-	if (!hadDataFile) fs.writeFileSync(dataFile, JSON.stringify({ masjids: { m0: masjid() } }));
+	// listed out of name order, as the scraper's internal names can be
+	const masjids = { m1: masjid({ display_name: 'Zed Masjid' }), m0: masjid() };
+	if (!hadDataFile) fs.writeFileSync(dataFile, JSON.stringify({ masjids }));
 });
 afterAll(() => {
 	if (!hadDataFile) fs.rmSync(dataFile);
@@ -214,5 +216,18 @@ describe('pages', () => {
 		expect(prerender).toBe(true);
 		expect(loaded).toMatchObject({ message: 'Hello', filteredMasjids: [] });
 		expect((loaded as { masjids: unknown[] }).masjids.length).toBeGreaterThan(0);
+	});
+
+	it('lists the masjids A to Z by display name', async () => {
+		window.history.pushState({}, '', '/');
+		const loaded = (await load({} as never)) as Record<
+			'masjids' | 'filteredMasjids',
+			[string, { display_name: string }][]
+		>;
+		for (const list of [loaded.masjids, loaded.filteredMasjids]) {
+			const names = list.map(([, m]) => m.display_name);
+			expect(names.length).toBeGreaterThan(1);
+			expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en')));
+		}
 	});
 });
