@@ -25,7 +25,7 @@
 			: $filteredMasjids;
 </script>
 
-<SortToggle defaultLabel="Default order" />
+<SortToggle defaultLabel="Sort by name" />
 
 {#if $filteredMasjids}
 	<div class="w-full">

@@ -26,7 +26,7 @@
 			: $filteredMasjids;
 </script>
 
-<SortToggle defaultLabel="Default order" />
+<SortToggle defaultLabel="Sort by name" />
 
 <div class="w-full">
 	{#each displayedMasjids as [name, { display_name: displayName, last_updated: lastUpdated, address, website, iqamas, latitude, longitude, directions, attribution }], i (name)}
