@@ -61,8 +61,11 @@ functions:
           method: '*'
 
 
-plugins:
-  - serverless-python-requirements
+package:
+  patterns:
+    # only the Lambda's code: boto3 comes with the Python runtime
+    - '!**'
+    - handler.py
 
 resources:
   Resources:

@@ -63,13 +63,9 @@ functions:
 
 package:
   patterns:
-    # only the Lambda's code and its requirements
-    - '!node_modules/**'
-    - '!test/**'
-    - '!__pycache__/**'
-
-plugins:
-  - serverless-python-requirements
+    # only the Lambda's code: boto3 comes with the Python runtime
+    - '!**'
+    - handler.py
 
 resources:
   Resources:

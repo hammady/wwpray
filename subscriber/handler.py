@@ -5,6 +5,7 @@ import json
 import ipaddress
 from html import escape
 from urllib.request import urlopen
+from boto3 import __version__ as boto3_version
 from boto3 import client as boto3_client
 from botocore.config import Config
 from urllib.parse import quote_plus, urlencode, urlparse, parse_qs, urlunparse
@@ -92,6 +93,8 @@ def run(event, context):
     current_time = datetime.datetime.now().time()
     name = context.function_name
     logger.info("Your httpApi function " + name + " ran at " + str(current_time))
+    # boto3 comes with the Lambda runtime, so its version is not pinned by us
+    logger.info(f"boto3 {boto3_version}")
 
     def respond_with(status_code, message = ''):
         def respond_with_html():

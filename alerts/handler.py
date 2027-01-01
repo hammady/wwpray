@@ -11,6 +11,7 @@ import logging
 import os
 import re
 import urllib.request
+from boto3 import __version__ as boto3_version
 from boto3 import client as boto3_client
 
 # set log level from environment variable, defaulting to WARNING
@@ -104,6 +105,8 @@ def fire(url, token, text):
 
 
 def run(event, context):
+    # boto3 comes with the Lambda runtime, so its version is not pinned by us
+    logger.info(f"boto3 {boto3_version}")
     table = os.environ['ALERTS_TABLE']
     prefix = os.environ['PARAMETER_PREFIX']
     ssm, logs, dynamodb = boto3_client('ssm'), boto3_client('logs'), boto3_client('dynamodb')

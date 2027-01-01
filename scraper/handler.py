@@ -4,6 +4,7 @@ import logging
 import json
 import traceback
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from boto3 import __version__ as boto3_version
 from boto3 import client as boto3_client
 from tenacity import retry, stop_after_attempt, wait_fixed
 
@@ -17,6 +18,8 @@ def run(event, context):
     current_time = datetime.datetime.now().time()
     name = context.function_name
     logger.info("Your scheduled function " + name + " ran at " + str(current_time))
+    # boto3 comes with the Lambda runtime, so its version is not pinned by us
+    logger.info(f"boto3 {boto3_version}")
 
     source_class_names = os.environ.get('SOURCES')
     if source_class_names is None:

@@ -66,6 +66,19 @@ functions:
           rate: cron(0 14,16 ? * FRI *)
           enabled: ${param:cron_enabled}
 
+package:
+  patterns:
+    # only the Lambda's code, the plugin below adds its requirements
+    - '!**'
+    - handler.py
+    - sources/**/*.py
+
+custom:
+  pythonRequirements:
+    # boto3 comes with the Python runtime
+    noDeploy:
+      - boto3
+
 plugins:
   - serverless-python-requirements
 
