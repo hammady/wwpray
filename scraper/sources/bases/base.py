@@ -1,6 +1,6 @@
 from requests import get as requests_get, post as requests_post
-from datetime import datetime
-import pytz
+from datetime import datetime, timezone as dt_timezone
+from zoneinfo import ZoneInfo
 import re
 
 class Source:
@@ -28,10 +28,10 @@ class Source:
     @staticmethod
     def _get_current_time_in_timezone(timezone):
         # Get the current time in UTC
-        current_time = datetime.now(pytz.utc)
+        current_time = datetime.now(dt_timezone.utc)
         
         # Convert UTC time to the specified timezone
-        specified_timezone = pytz.timezone(timezone)
+        specified_timezone = ZoneInfo(timezone)
         return current_time.astimezone(specified_timezone)
 
     @staticmethod

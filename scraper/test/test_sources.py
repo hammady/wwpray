@@ -2,17 +2,17 @@
 import json
 import unittest
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from unittest.mock import MagicMock, patch
 
-import pytz
 
 import sources
 from sources.bases.base import Source
 from sources.bases.masjidal import MasjidalSource
 
-TORONTO = pytz.timezone("America/Toronto")
+TORONTO = ZoneInfo("America/Toronto")
 # a Tuesday in winter (UTC-5), so that expected times never depend on today
-NOW = TORONTO.localize(datetime(2026, 12, 8, 9, 0))
+NOW = datetime(2026, 12, 8, 9, 0, tzinfo=TORONTO)
 PRAYERS = ["fajr", "zuhr", "asr", "maghrib", "isha"]
 TIMES = ["6:45 AM", "1:00 PM", "3:30 PM", "4:47 PM", "7:30 PM"]
 
@@ -302,7 +302,7 @@ class TestJSONSources(SourceTestCase):
     def test_tma_wraps_around_the_new_year(self):
         days = {"1": {"fajr": TIMES[0]}, "366": dict(zip(["dhuhr", "asr", "maghrib", "isha"], TIMES[1:]))}
         with patch.object(Source, "_get_current_time_in_timezone",
-                          return_value=TORONTO.localize(datetime(2026, 1, 1, 9, 0))):
+                          return_value=datetime(2026, 1, 1, 9, 0, tzinfo=TORONTO)):
             iqamas, _, _ = self.parse(sources.MICSource(), payload={"masjid": {"iqamas": days, "jumas": []}})
         self.assert_times(iqamas)
 
