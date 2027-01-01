@@ -177,6 +177,18 @@ describe('pages', () => {
 		expect(mocks.goto).not.toHaveBeenCalled();
 	});
 
+	it('opens and closes the about text', async () => {
+		const { container, getByRole } = render(Layout, { data: data() });
+		const about = container.querySelector('#about') as HTMLElement;
+		const button = getByRole('button', { name: 'About us' });
+		expect(about.hidden).toBe(true);
+		await fireEvent.click(button);
+		expect(about.hidden).toBe(false);
+		expect(button.getAttribute('aria-expanded')).toBe('true');
+		await fireEvent.click(button);
+		expect(about.hidden).toBe(true);
+	});
+
 	it('shows toasts', async () => {
 		const { container } = render(Layout, { data: { ...data(), message: null } });
 		toasts.set([{ type: 'alert-error' as never, message: 'Oh no', id: 1 }]);
