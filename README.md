@@ -101,3 +101,5 @@ jq -n --rawfile body body.md \
   '{event_type: "comment", client_payload: {number: 12, body: $body}}' |
   gh api repos/{owner}/{repo}/dispatches --input -
 ```
+
+This line was added to test opening pull requests.
