@@ -12,7 +12,11 @@ export const load: LayoutLoad = async () => {
 
 	const search = (browser && searchParams?.get('search')) || '';
 
-	const masjids = entries(data.masjids);
+	// A to Z by the name shown ("Al-Abbas" before "Al Falah"); the data file is ordered
+	// by the scraper's internal names
+	const masjids = entries(data.masjids).sort(([, a], [, b]) =>
+		a.display_name.localeCompare(b.display_name, 'en', { ignorePunctuation: true })
+	);
 	const filteredMasjids = getFilteredMasjids(search, masjids);
 
 	const message = searchParams?.get('message');

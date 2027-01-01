@@ -146,7 +146,7 @@ describe('openMasjidboxSuggest', () => {
 
 describe('renderTurnstile', () => {
 	it('loads the widget and exposes its token', async () => {
-		const api = { render: vi.fn(() => 'w1'), getResponse: vi.fn(() => 'token'), reset: vi.fn() };
+		const api = { render: vi.fn(() => 'w1'), getResponse: vi.fn(() => 'token'), remove: vi.fn() };
 		const element = document.createElement('div');
 		const pending = renderTurnstile(element);
 		const script = document.head.querySelector('script') as HTMLScriptElement;
@@ -156,8 +156,24 @@ describe('renderTurnstile', () => {
 		const widget = await pending;
 		expect(api.render).toHaveBeenCalledWith(element, { sitekey: TURNSTILE_SITE_KEY, action: 'signup' });
 		expect(widget.getToken()).toBe('token');
-		widget.reset();
-		expect(api.reset).toHaveBeenCalledWith('w1');
+		widget.remove();
+		expect(api.remove).toHaveBeenCalledWith('w1');
+		await renderTurnstile(element);
+		expect(document.head.querySelectorAll('script')).toHaveLength(1);
+	});
+});
+
+describe('loading the Turnstile script', () => {
+	it('is tried again after a failure', async () => {
+		vi.resetModules();
+		document.head.innerHTML = '';
+		const { renderTurnstile: render } = await import('../src/lib/turnstile');
+		const element = document.createElement('div');
+		const first = render(element);
+		document.head.querySelector('script')?.onerror?.(new Event('error'));
+		await expect(first).rejects.toBeDefined();
+		void render(element);
+		expect(document.head.querySelectorAll('script')).toHaveLength(2);
 	});
 });
 

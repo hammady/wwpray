@@ -61,15 +61,11 @@ functions:
           arn: ${self:custom.alert_topic_arn}
           topicName: ${self:custom.alert_topic_name}
 
+# Only the code is uploaded: boto3, its only requirement, is part of Lambda's Python runtime
 package:
   patterns:
-    # only the Lambda's code and its requirements
-    - '!node_modules/**'
-    - '!test/**'
-    - '!__pycache__/**'
-
-plugins:
-  - serverless-python-requirements
+    - '!**'
+    - handler.py
 
 resources:
   Resources:

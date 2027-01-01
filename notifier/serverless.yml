@@ -97,8 +97,12 @@ functions:
           rate: rate(1 day)
           enabled: ${param:event_enabled}
 
-plugins:
-  - serverless-python-requirements
+# Only the code is uploaded: boto3, its only requirement, is part of Lambda's Python runtime
+package:
+  patterns:
+    - '!**'
+    - handler.py
+    - stats.py
 
 resources:
   Resources:
