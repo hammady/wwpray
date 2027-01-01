@@ -41,6 +41,8 @@ The subscription form can be protected with [Cloudflare Turnstile](https://devel
 
 The Lambda also requires the token to come from the sign-up form (action `signup`) on the stage's own website (`custom_domain` in `common-params.yml`), so add that domain to the widget.
 
+The widget loads only once someone starts typing an email, so that page views do not issue tokens that are never verified (Cloudflare warns about those).
+
 With neither set, the form works without a CAPTCHA. To turn it on, deploy the generator first and let it regenerate the site, then deploy the subscriber, otherwise sign-ups are rejected until the widget appears. Turn it off in the reverse order.
 
 ## Subscriber dashboard

@@ -8,17 +8,23 @@ export const TURNSTILE_SITE_KEY: string =
 interface ITurnstile {
 	render: (element: HTMLElement, options: { sitekey: string; action: string }) => string;
 	getResponse: (widgetId: string) => string | undefined;
-	reset: (widgetId: string) => void;
+	remove: (widgetId: string) => void;
 }
 
+let loading: Promise<ITurnstile> | undefined;
+
+// adds the script once, or again if the last attempt failed
 const loadTurnstile = () =>
-	new Promise<ITurnstile>((resolve, reject) => {
+	(loading ??= new Promise<ITurnstile>((resolve, reject) => {
 		const script = document.createElement('script');
 		script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 		script.onload = () => resolve((window as unknown as { turnstile: ITurnstile }).turnstile);
-		script.onerror = reject;
+		script.onerror = (error) => {
+			loading = undefined;
+			reject(error);
+		};
 		document.head.appendChild(script);
-	});
+	}));
 
 export const renderTurnstile = async (element: HTMLElement) => {
 	const turnstile = await loadTurnstile();
@@ -29,7 +35,6 @@ export const renderTurnstile = async (element: HTMLElement) => {
 	});
 	return {
 		getToken: () => turnstile.getResponse(widgetId),
-		// a token can only be used once
-		reset: () => turnstile.reset(widgetId)
+		remove: () => turnstile.remove(widgetId)
 	};
 };

@@ -106,25 +106,57 @@ describe('SubscribeForm', () => {
 
 	it('waits for the CAPTCHA and uses each token once', async () => {
 		mocks.siteKey = 'key';
-		const widget = { getToken: vi.fn(), reset: vi.fn() };
+		const widget = { getToken: vi.fn(), remove: vi.fn() };
 		mocks.renderTurnstile.mockResolvedValue(widget);
 		const { form, email } = setup();
 		await tick();
+		expect(mocks.renderTurnstile).not.toHaveBeenCalled();
+		await fireEvent.focus(email);
+		await fireEvent.input(email);
+		expect(mocks.renderTurnstile).toHaveBeenCalledTimes(1);
 		email.value = 'a@b.com';
 		await fireEvent.submit(form);
 		expect(get(toasts)[0].message).toBe('Please complete the human verification');
 		widget.getToken.mockReturnValue('token');
 		await fireEvent.submit(form);
 		expect(mocks.subscribe).toHaveBeenCalledWith({ email: 'a@b.com', turnstileToken: 'token' });
-		expect(widget.reset).toHaveBeenCalled();
+		expect(widget.remove).toHaveBeenCalled();
 	});
 
 	it('says so if the CAPTCHA cannot load', async () => {
 		mocks.siteKey = 'key';
 		mocks.renderTurnstile.mockRejectedValue(new Error('blocked'));
-		setup();
+		const { email } = setup();
+		await fireEvent.focus(email);
 		await vi.advanceTimersByTimeAsync(0);
 		expect(get(toasts)[0].message).toContain('Could not load the human verification');
+		// and tries again next time
+		await fireEvent.focus(email);
+		expect(mocks.renderTurnstile).toHaveBeenCalledTimes(2);
+	});
+
+	it('removes the CAPTCHA when the panel closes, even while it is loading', async () => {
+		mocks.siteKey = 'key';
+		const widget = { getToken: vi.fn(), remove: vi.fn() };
+		let loaded: (value: typeof widget) => void = () => {};
+		mocks.renderTurnstile.mockReturnValueOnce(new Promise((resolve) => (loaded = resolve)));
+		mocks.renderTurnstile.mockResolvedValue(widget);
+		const { email, sideInputElement } = setup();
+		await tick();
+		const toggle = async (open: boolean) => {
+			sideInputElement.checked = open;
+			await fireEvent.change(sideInputElement);
+		};
+		await fireEvent.focus(email);
+		await toggle(false);
+		loaded(widget);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(widget.remove).toHaveBeenCalledTimes(1);
+		await toggle(true);
+		await fireEvent.focus(email);
+		await vi.advanceTimersByTimeAsync(0);
+		await toggle(false);
+		expect(widget.remove).toHaveBeenCalledTimes(2);
 	});
 });
 
