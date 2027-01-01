@@ -102,7 +102,15 @@
 				Get iqama change alerts
 			</label>
 		</div>
-		<div id="about" class="mb-6 text-sm" hidden={!showAbout}>
+		<div id="about" class="relative mb-6 rounded-lg border border-base-300 px-4 pr-12 text-sm" hidden={!showAbout}>
+			<button
+				type="button"
+				on:click={() => (showAbout = false)}
+				aria-label="Close about us"
+				class="btn btn-ghost btn-sm btn-circle not-prose absolute right-2 top-2"
+			>
+				✕
+			</button>
 			<p>
 				Every masjid has its own iqama schedule, and it can change every few days. {APP_NAME} gathers
 				the times from the masjids' websites so that you can see them all on one page, and emails you

@@ -187,6 +187,9 @@ describe('pages', () => {
 		expect(button.getAttribute('aria-expanded')).toBe('true');
 		await fireEvent.click(button);
 		expect(about.hidden).toBe(true);
+		await fireEvent.click(button);
+		await fireEvent.click(getByRole('button', { name: 'Close about us' }));
+		expect(about.hidden).toBe(true);
 	});
 
 	it('shows toasts', async () => {
