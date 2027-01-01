@@ -269,8 +269,8 @@ class TestJSONSources(SourceTestCase):
         iqama = dict(zip(PRAYERS, TIMES), jummah1="1:00 PM", jummah2="2:00 PM", jummah3="N/A")
         iqamas, jumas, seconds = self.parse(source, payload=payload(**iqama))
         self.assert_times(iqamas)
-        self.assertEqual(jumas, ["First Prayer: 1:00 PM", "Second Prayer: 2:00 PM", "Third Prayer: 3:30 PM"])
-        self.assertEqual(seconds, [utc(13, 0), utc(14, 0), utc(15, 30)])
+        self.assertEqual(jumas, ["First Prayer: 1:00 PM", "Second Prayer: 2:00 PM"])
+        self.assertEqual(seconds, [utc(13, 0), utc(14, 0)])
 
         for bad, error in [
                 ({"data": {"timings": []}}, "No timings for today"),

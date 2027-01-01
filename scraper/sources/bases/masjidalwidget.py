@@ -9,7 +9,7 @@ class MasjidalWidgetSource(Source):
     the masjid the key belongs to.
     """
 
-    def __init__(self, api_key, origin, timezone, extra_jumas=[]):
+    def __init__(self, api_key, origin, timezone):
         today = Source._get_current_time_in_timezone(timezone).date().isoformat()
         super().__init__("Masjidal", headers={
             # the API rejects requests that do not name its version here
@@ -18,7 +18,6 @@ class MasjidalWidgetSource(Source):
             "Origin": origin,
         }, url=f"https://api.masjidal.com/timings?start_date={today}&end_date={today}",
         timezone=timezone)
-        self._extra_jumas = extra_jumas
 
     def parse(self):
         if self._response is None:
@@ -43,6 +42,6 @@ class MasjidalWidgetSource(Source):
             raise Exception("No jumuah times from source: " + self.name)
 
         jumas = [f"{label} Prayer: {time}"
-                 for time, label in zip(juma_times + self._extra_jumas, self._counter_labels)]
+                 for time, label in zip(juma_times, self._counter_labels)]
 
         return iqamas, jumas, self.parse_jumas(jumas)

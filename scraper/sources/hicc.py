@@ -6,7 +6,7 @@ class HICCSource(MasjidalWidgetSource):
         # the publishable key is the one in the widget on the masjid's website
         super().__init__(api_key='msj_pk_wYw2tcKdJq7U8AfuS_CYY87fqFMLmCrTErPSaa5__h8',
                          origin='https://miltonmasjid.com',
-                         extra_jumas=['3:30 PM'], timezone='America/Toronto')
+                         timezone='America/Toronto')
         self.name = 'HICC'
         self.display_name = 'HICC Masjid - Muslim Association of Milton'
         self.website = 'https://miltonmasjid.com/'
