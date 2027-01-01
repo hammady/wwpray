@@ -49,7 +49,8 @@ module.exports = async (dataFilePath, destinationDir) => {
   // Copy necessary static files to destination directory
   console.log(`Copying generated static files to destination directory: ${destinationDir}...`);
   const svelteBuildDir = path.join(svelteDir, "build");
-  for (const file of ["index.html", "_app", "favicon.png", "favicon.svg", "apple-touch-icon.png"]) {
+  for (const file of ["index.html", "_app", "favicon.png", "favicon.svg", "apple-touch-icon.png",
+    "favicon.ico", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "site.webmanifest"]) {
     fs.cpSync(path.join(svelteBuildDir, file), path.join(destinationDir, file), {
       recursive: true,
     });

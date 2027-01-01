@@ -39,7 +39,7 @@ test('copies the sources, builds with vite in its own process and collects the s
   assert.strictEqual(options.cwd, '/tmp/generator/svelte')
   assert.ok(exec > calls.findIndex(([, , destination]) => destination?.endsWith?.('notified.json')))
 
-  for (const file of ['index.html', '_app', 'favicon.png', 'favicon.svg', 'apple-touch-icon.png', 'jumas', 'masjids']) {
+  for (const file of ['index.html', '_app', 'favicon.png', 'favicon.svg', 'apple-touch-icon.png', 'favicon.ico', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'site.webmanifest', 'jumas', 'masjids']) {
     assert.ok(copiedTo().includes(`/tmp/dist/${file}`), file)
   }
 })

@@ -41,7 +41,7 @@ beforeEach(() => {
   sent = []
   written = []
   generated = []
-  globbed = ['index.html', 'masjids', 'a.css', 'a.js', 'a.json', 'a.png', 'a.svg', 'a.woff']
+  globbed = ['index.html', 'masjids', 'a.css', 'a.js', 'a.json', 'a.png', 'a.svg', 'a.ico', 'a.webmanifest', 'a.woff']
     .map((file) => `/tmp/dist/${file}`)
   process.env.S3_BUCKET = 'bucket'
 })
@@ -63,6 +63,8 @@ test('builds the site from the data file and uploads it', async () => {
     'static/a.json': 'application/json; charset=utf-8',
     'static/a.png': 'image/png',
     'static/a.svg': 'image/svg+xml',
+    'static/a.ico': 'image/x-icon',
+    'static/a.webmanifest': 'application/manifest+json',
     'static/a.woff': 'application/octet-stream',
     'static/data.json': 'application/json; charset=utf-8',
   })

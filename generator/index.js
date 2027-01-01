@@ -41,6 +41,10 @@ module.exports.handler = async (event, context) => {
         return 'application/javascript; charset=utf-8'
       case '.json':
         return 'application/json; charset=utf-8'
+      case '.ico':
+        return 'image/x-icon'
+      case '.webmanifest':
+        return 'application/manifest+json'
       case '.png':
         return 'image/png'
       case '.svg':
