@@ -54,7 +54,8 @@ provider:
 functions:
   cronHandler:
     handler: handler.run
-    timeout: 30 # default is 6, TODO optimize later by doing requests in parallel
+    # default is 6. A site that hangs on all 3 attempts can take over 30s, and a timeout uploads nothing
+    timeout: 60
     maximumRetryAttempts: 0 # don't retry on failure, since we will run again in a few hours
     events:
       # Invoke Lambda function everyday at 7am UTC
