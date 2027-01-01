@@ -42,8 +42,11 @@ functions:
     handler: handler.run
     events: [] # SES rule invokes this function
 
-plugins:
-  - serverless-python-requirements
+# Only the code is uploaded: boto3, its only requirement, is part of Lambda's Python runtime
+package:
+  patterns:
+    - '!**'
+    - handler.py
 
 resources:
   Resources:
