@@ -101,5 +101,3 @@ jq -n --rawfile body body.md \
   '{event_type: "comment", client_payload: {number: 12, body: $body}}' |
   gh api repos/{owner}/{repo}/dispatches --input -
 ```
-
-<!-- test of "Posting as Claude": this pull request is not to be merged -->
