@@ -68,3 +68,18 @@ Use a virtual environment for the Python tests. Line-by-line HTML reports are un
 ## Masjids database
 
 Each masjid has its own Python class which contains some metadata about the masjid and the code that scrapes its website. This is a simple approach that may be replaced in the future with a more sophisticated solution. To support a wider range of masjids, the code can be modified later to only operate on a subset of the masjids and deployed under different subdomains, where visitors will be typically interested in the masjids in their area.
+
+## Pull requests opened by Claude
+
+A pull request opened with your own GitHub account can't be approved by you. To
+have `claude[bot]` open it instead, push the branch, then run:
+
+```bash
+jq -n --arg branch "$(git branch --show-current)" --arg title "Title" --rawfile body body.md \
+  '{event_type: "open-pr", client_payload: {branch: $branch, title: $title, body: $body}}' |
+  gh api repos/{owner}/{repo}/dispatches --input -
+```
+
+This needs the [Claude GitHub App](https://github.com/apps/claude) on the
+repository and a `CLAUDE_CODE_OAUTH_TOKEN` repository secret, made with
+`claude setup-token`. Each run uses a little of that Claude plan.
