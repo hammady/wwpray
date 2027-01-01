@@ -4,6 +4,7 @@ import { cleanup, render, fireEvent } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { get } from 'svelte/store';
 import { filteredMasjids, masjids } from '../src/lib/stores/masjids';
+import { locating, sortBy, userLocation } from '../src/lib/stores/location';
 import Attribution from '../src/lib/components/app/Attribution.svelte';
 import DurationCounter from '../src/lib/components/app/DurationCounter.svelte';
 import GroupByTabs from '../src/lib/components/app/GroupByTabs.svelte';
@@ -17,9 +18,10 @@ import Alert from '../src/lib/components/uikit/Alert.svelte';
 import Divider from '../src/lib/components/uikit/Divider.svelte';
 import Navbar from '../src/lib/components/uikit/Navbar.svelte';
 import SideOver from '../src/lib/components/uikit/SideOver.svelte';
+import SortToggle from '../src/lib/components/app/SortToggle.svelte';
 import Spacer from '../src/lib/components/uikit/Spacer.svelte';
 import Toast from '../src/lib/components/uikit/Toast.svelte';
-import { EAlertType, EGroupBy } from '../src/lib/constants';
+import { EAlertType, EGroupBy, ESortBy } from '../src/lib/constants';
 import { masjid } from './setup';
 
 vi.mock('$app/environment', () => ({ browser: true }));
@@ -30,6 +32,9 @@ const NOW = new Date('2026-12-08T12:00:00Z');
 beforeEach(() => {
 	vi.useFakeTimers();
 	vi.setSystemTime(NOW);
+	userLocation.set(null);
+	sortBy.set(ESortBy.Time);
+	locating.set(false);
 });
 
 afterEach(() => {
@@ -83,6 +88,26 @@ describe('MasjidsList', () => {
 		expect(container.querySelectorAll('a[href^="https://maps.apple.com"]')).toHaveLength(1);
 		expect(container.querySelectorAll('.divider')).toHaveLength(1);
 	});
+
+	it('shows distances and sorts by distance when location is set', async () => {
+		show([
+			masjid({ display_name: 'Far Masjid', latitude: 43.7, longitude: -79.7 }),
+			masjid({ display_name: 'Near Masjid', latitude: 43.505, longitude: -79.7 })
+		]);
+		const { container } = render(MasjidsList);
+		expect(container.textContent).not.toContain('away');
+
+		userLocation.set({ latitude: 43.5, longitude: -79.7 });
+		sortBy.set(ESortBy.Distance);
+		await tick();
+
+		expect([...container.querySelectorAll('h2')].map((h) => h.textContent?.trim())).toEqual([
+			'Near Masjid',
+			'Far Masjid'
+		]);
+		expect(container.textContent).toContain('556 m away');
+		expect(container.textContent).toContain('22.2 km away');
+	});
 });
 
 describe('JumasList', () => {
@@ -103,6 +128,46 @@ describe('JumasList', () => {
 		expect(first.textContent).toContain('30m 0s ago');
 		expect(first.querySelector('span')?.className).toContain('line-through');
 		expect(second.textContent).toContain('in 30m 0s');
+	});
+
+	it('shows distances and sorts by distance when location is set', async () => {
+		show([
+			masjid({ display_name: 'Far Juma', latitude: 43.7, longitude: -79.7 }),
+			masjid({ display_name: 'Near Juma', latitude: 43.505, longitude: -79.7 })
+		]);
+		const { container } = render(JumasList);
+		userLocation.set({ latitude: 43.5, longitude: -79.7 });
+		sortBy.set(ESortBy.Distance);
+		await tick();
+
+		expect([...container.querySelectorAll('h2')].map((h) => h.textContent?.trim())).toEqual([
+			'Near Juma',
+			'Far Juma'
+		]);
+		expect(container.textContent).toContain('556 m away');
+	});
+});
+
+describe('SortToggle', () => {
+	it('switches between Sort by distance, Locating…, and default label', async () => {
+		const { container } = render(SortToggle);
+		const button = () => container.querySelector('button') as HTMLButtonElement;
+		expect(button().textContent?.trim()).toBe('Sort by distance');
+
+		locating.set(true);
+		await tick();
+		expect(button().textContent?.trim()).toBe('Locating…');
+		expect(button().disabled).toBe(true);
+
+		locating.set(false);
+		userLocation.set({ latitude: 43.5, longitude: -79.7 });
+		await fireEvent.click(button());
+		expect(get(sortBy)).toBe(ESortBy.Distance);
+		expect(button().textContent?.trim()).toBe('Sort by time');
+
+		await fireEvent.click(button());
+		expect(get(sortBy)).toBe(ESortBy.Time);
+		expect(button().textContent?.trim()).toBe('Sort by distance');
 	});
 });
 

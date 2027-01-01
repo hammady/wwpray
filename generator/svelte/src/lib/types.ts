@@ -52,6 +52,11 @@ export type TPrayer = {
 	next: TPrayer;
 };
 
+export type TCoordinates = {
+	latitude: number;
+	longitude: number;
+};
+
 export type TDuration = {
 	hours: number;
 	minutes: number;

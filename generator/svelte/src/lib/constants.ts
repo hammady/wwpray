@@ -25,6 +25,11 @@ export enum EGroupBy {
 	jumas = 'Jumas'
 }
 
+export enum ESortBy {
+	Time = 'time',
+	Distance = 'distance'
+}
+
 export const GROUP_BY_ROUTES = {
 	[EGroupBy.Prayer]: '/', // TODO Make a /prayers route
 	[EGroupBy.Masjid]: '/masjids',

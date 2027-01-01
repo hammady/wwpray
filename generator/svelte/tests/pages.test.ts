@@ -33,7 +33,9 @@ vi.mock('../src/lib/turnstile', () => ({
 vi.mock('leaflet', () => ({ default: undefined, map: () => ({}) }));
 
 import { filteredMasjids, masjids } from '../src/lib/stores/masjids';
+import { locating, sortBy, userLocation } from '../src/lib/stores/location';
 import { toasts } from '../src/lib/stores/toast';
+import { ESortBy } from '../src/lib/constants';
 import SubscribeForm from '../src/lib/components/app/SubscribeForm.svelte';
 import Layout from '../src/routes/+layout.svelte';
 import Prayers from '../src/routes/+page.svelte';
@@ -66,6 +68,9 @@ beforeEach(() => {
 	mocks.subscribe.mockReset();
 	mocks.renderTurnstile.mockReset();
 	toasts.set([]);
+	userLocation.set(null);
+	sortBy.set(ESortBy.Time);
+	locating.set(false);
 });
 
 afterEach(() => {
@@ -202,6 +207,60 @@ describe('pages', () => {
 		expect(container.querySelector('tbody tr.opacity-40')?.textContent).toContain('Old Masjid');
 		await fireEvent.click(container.querySelector('tbody tr') as HTMLElement);
 		expect(mocks.goto).toHaveBeenCalledWith('/masjids#masjid_m0');
+	});
+
+	it('requests location, displays distances, and toggles sort order on the prayers page', async () => {
+		const farEarly = masjid({ display_name: 'Far Early', latitude: 43.7, longitude: -79.7 });
+		const nearLate = masjid({ display_name: 'Near Late', latitude: 43.505, longitude: -79.7 });
+		nearLate.iqamas.zuhr = { time: '2:00 PM', seconds_since_midnight_utc: 68400 };
+		const noCoords = masjid({ display_name: 'No Coords', latitude: undefined, longitude: undefined });
+		noCoords.iqamas.zuhr = { time: '3:00 PM', seconds_since_midnight_utc: 72000 };
+
+		filteredMasjids.set([
+			['far', farEarly],
+			['near', nearLate],
+			['none', noCoords]
+		]);
+
+		Object.defineProperty(navigator, 'geolocation', {
+			configurable: true,
+			value: {
+				getCurrentPosition: (ok: (pos: { coords: { latitude: number; longitude: number } }) => void) =>
+					ok({ coords: { latitude: 43.5, longitude: -79.7 } })
+			}
+		});
+
+		const { container } = render(Prayers);
+		await tick();
+
+		// Default is sorted by time, no Distance column yet
+		expect(container.querySelector('thead')?.textContent).not.toContain('Distance');
+		const firstTableNames = () =>
+			[...container.querySelectorAll('tbody')[0].querySelectorAll('tr td:first-child')].map((td) =>
+				td.textContent?.trim()
+			);
+		expect(firstTableNames()).toEqual(['Far Early', 'Near Late', 'No Coords']);
+
+		// Click "Sort by distance"
+		const sortBtn = () => container.querySelector('button') as HTMLButtonElement;
+		expect(sortBtn().textContent?.trim()).toBe('Sort by distance');
+		await fireEvent.click(sortBtn());
+		await tick();
+
+		expect(container.querySelector('thead')?.textContent).toContain('Distance');
+		expect(firstTableNames()).toEqual(['Near Late', 'Far Early', 'No Coords']);
+		const firstTableDistances = [...container.querySelectorAll('tbody')[0].querySelectorAll('tr td:nth-child(2)')].map(
+			(td) => td.textContent?.trim()
+		);
+		expect(firstTableDistances).toEqual(['556 m', '22.2 km', '—']);
+		expect(sortBtn().textContent?.trim()).toBe('Sort by time');
+
+		// Toggle back to "Sort by time"; Distance column remains visible
+		await fireEvent.click(sortBtn());
+		await tick();
+		expect(firstTableNames()).toEqual(['Far Early', 'Near Late', 'No Coords']);
+		expect(container.querySelector('thead')?.textContent).toContain('Distance');
+		expect(sortBtn().textContent?.trim()).toBe('Sort by distance');
 	});
 
 	it('renders the jumas and masjids pages', () => {
