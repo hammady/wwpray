@@ -73,8 +73,17 @@ Each masjid has its own Python class which contains some metadata about the masj
 
 A Claude session that works through your GitHub account posts under your name,
 and you can't approve a pull request that has you as its author. To have
-`claude[bot]` post instead, send the repository an event. To open a pull request
-for a pushed branch:
+`claude[bot]` post instead, send the repository an event.
+
+Set it up once:
+
+1. Install the [Claude GitHub App](https://github.com/apps/claude) on the
+   repository.
+2. Run `claude setup-token` on your own machine and save the result as a
+   [repository secret](../../settings/secrets/actions/new) named
+   `CLAUDE_CODE_OAUTH_TOKEN`. Each run uses a little of that Claude plan.
+
+To open a pull request for a pushed branch:
 
 ```bash
 jq -n --arg branch "$(git branch --show-current)" --arg title "Title" --rawfile body body.md \
@@ -90,7 +99,3 @@ jq -n --rawfile body body.md \
   '{event_type: "comment", client_payload: {number: 12, body: $body}}' |
   gh api repos/{owner}/{repo}/dispatches --input -
 ```
-
-This needs the [Claude GitHub App](https://github.com/apps/claude) on the
-repository and a `CLAUDE_CODE_OAUTH_TOKEN` repository secret, made with
-`claude setup-token`. Each run uses a little of that Claude plan.
