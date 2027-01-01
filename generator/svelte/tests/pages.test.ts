@@ -227,7 +227,7 @@ describe('pages', () => {
 		for (const list of [loaded.masjids, loaded.filteredMasjids]) {
 			const names = list.map(([, m]) => m.display_name);
 			expect(names.length).toBeGreaterThan(1);
-			expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en')));
+			expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en', { ignorePunctuation: true })));
 		}
 	});
 });
