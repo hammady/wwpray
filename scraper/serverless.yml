@@ -74,6 +74,8 @@ custom:
       - botocore
       - s3transfer
       - jmespath
+      - python-dateutil
+      - six
 
 plugins:
   - serverless-python-requirements
