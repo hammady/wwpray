@@ -1,4 +1,15 @@
-requests==2.34.2
 beautifulsoup4==4.15.0
 boto3==1.43.127
+botocore==1.43.127
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.22
+jmespath==1.1.0
+python-dateutil==2.9.0.post0
+requests==2.34.2
+s3transfer==0.19.5
+six==1.17.0
+soupsieve==4.1.6
 tenacity==9.2.1
+typing_extensions==4.16.0
+urllib3==2.8.1
