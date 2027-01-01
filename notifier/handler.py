@@ -5,6 +5,7 @@ import json
 import time
 from copy import deepcopy
 from boto3 import client as boto3_client
+from boto3 import __version__ as boto3_version
 from botocore.exceptions import ClientError
 
 
@@ -118,6 +119,8 @@ def run(event, context):
     current_time = datetime.datetime.now().time()
     name = context.function_name
     logger.info("Your s3 triggered function " + name + " ran at " + str(current_time))
+    # boto3 comes with the Lambda runtime, so its version is not pinned by us
+    logger.info(f"boto3 {boto3_version}")
 
     # prepare s3 client
     s3_client = boto3_client('s3')
