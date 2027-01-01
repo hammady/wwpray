@@ -66,8 +66,23 @@ functions:
           rate: cron(0 14,16 ? * FRI *)
           enabled: ${param:cron_enabled}
 
+custom:
+  pythonRequirements:
+    # part of Lambda's Python runtime, so not uploaded
+    noDeploy:
+      - boto3
+      - botocore
+      - s3transfer
+      - jmespath
+
 plugins:
   - serverless-python-requirements
+
+package:
+  patterns:
+    - '!node_modules/**'
+    - '!test/**'
+    - '!**/__pycache__/**'
 
 resources:
   Resources:
