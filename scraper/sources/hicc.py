@@ -1,9 +1,12 @@
-from .bases import MasjidalSource
+from .bases import MasjidalWidgetSource
 
 
-class HICCSource(MasjidalSource):
+class HICCSource(MasjidalWidgetSource):
     def __init__(self):
-        super().__init__(masjid_id='0Lb747Ao', extra_jumas=['3:30 PM'], timezone='America/Toronto')
+        # the publishable key is the one in the widget on the masjid's website
+        super().__init__(api_key='msj_pk_wYw2tcKdJq7U8AfuS_CYY87fqFMLmCrTErPSaa5__h8',
+                         origin='https://miltonmasjid.com',
+                         timezone='America/Toronto')
         self.name = 'HICC'
         self.display_name = 'HICC Masjid - Muslim Association of Milton'
         self.website = 'https://miltonmasjid.com/'
