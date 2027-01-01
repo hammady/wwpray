@@ -68,3 +68,36 @@ Use a virtual environment for the Python tests. Line-by-line HTML reports are un
 ## Masjids database
 
 Each masjid has its own Python class which contains some metadata about the masjid and the code that scrapes its website. This is a simple approach that may be replaced in the future with a more sophisticated solution. To support a wider range of masjids, the code can be modified later to only operate on a subset of the masjids and deployed under different subdomains, where visitors will be typically interested in the masjids in their area.
+
+## Posting as Claude
+
+A Claude session that works through your GitHub account posts under your name,
+and you can't approve a pull request that has you as its author. To have
+`claude[bot]` post instead, send the repository an event.
+
+Set it up once:
+
+1. Install the [Claude GitHub App](https://github.com/apps/claude) on the
+   repository.
+2. Run `claude setup-token` on your own machine and save the result as a
+   [repository secret](../../settings/secrets/actions/new) named
+   `CLAUDE_CODE_OAUTH_TOKEN`. Each run uses a little of that Claude plan.
+   The token is valid for 1 year, so replace the secret before then. You can
+   revoke it at <https://claude.ai/settings/claude-code>.
+
+To open a pull request for a pushed branch:
+
+```bash
+jq -n --arg branch "$(git branch --show-current)" --arg title "Title" --rawfile body body.md \
+  '{event_type: "open-pr", client_payload: {branch: $branch, title: $title, body: $body}}' |
+  gh api repos/{owner}/{repo}/dispatches --input -
+```
+
+To comment on pull request 12 (add `reply_to`, a review comment's id, to answer
+in its thread):
+
+```bash
+jq -n --rawfile body body.md \
+  '{event_type: "comment", client_payload: {number: 12, body: $body}}' |
+  gh api repos/{owner}/{repo}/dispatches --input -
+```

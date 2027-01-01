@@ -1,0 +1,51 @@
+# Opens a pull request or posts a comment as claude[bot], on behalf of Claude
+# sessions that work through the repository owner's GitHub account. That way the
+# owner can approve those pull requests, and can tell Claude's comments from
+# their own. Start it with a repository_dispatch event; see README.md
+
+name: Post as Claude
+
+on:
+  repository_dispatch:
+    types: [open-pr, comment]
+
+permissions:
+  contents: read
+  # lets the action get the Claude GitHub App's token
+  id-token: write
+
+jobs:
+  post:
+    name: Post to a pull request
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Post
+        uses: anthropics/claude-code-action@v1
+        env:
+          # read by the scripts, so that none of this text goes into the prompt
+          PR_HEAD: ${{ github.event.client_payload.branch }}
+          PR_TITLE: ${{ github.event.client_payload.title }}
+          PR_NUMBER: ${{ github.event.client_payload.number }}
+          REPLY_TO: ${{ github.event.client_payload.reply_to }}
+          BODY: ${{ github.event.client_payload.body }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # the event type is one of those listed above, each with its script
+          prompt: |
+            Run exactly this command once, then stop: bash .github/scripts/${{ github.event.action }}.sh
+            Do not change any file. If the command fails, report its error.
+          claude_args: |
+            --model haiku
+            --max-turns 3
+            --allowedTools "Bash(bash .github/scripts/${{ github.event.action }}.sh)"
+      # the action can succeed without the command having worked
+      - name: Check that it was posted
+        run: |
+          if [ ! -s "$RUNNER_TEMP/posted-url" ]; then
+            echo "::error::Nothing was posted"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/posted-url" >> "$GITHUB_STEP_SUMMARY"
