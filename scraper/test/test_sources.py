@@ -8,6 +8,7 @@ import pytz
 
 import sources
 from sources.bases.base import Source
+from sources.bases.masjidal import MasjidalSource
 
 TORONTO = pytz.timezone("America/Toronto")
 # a Tuesday in winter (UTC-5), so that expected times never depend on today
@@ -248,29 +249,50 @@ class TestJSONSources(SourceTestCase):
         self.assertEqual(seconds, [utc(13, 30)])
 
     def test_masjidal(self):
-        for klass, extra in [(sources.AlfalahSource, "2:30PM"), (sources.HICCSource, "3:30 PM")]:
-            with self.subTest(klass.__name__):
-                iqama = dict(zip(PRAYERS, TIMES), jummah1="1:00 PM")
-                iqamas, jumas, _ = self.parse(klass(), payload={"status": "success", "data": {"iqama": iqama}})
-                self.assert_times(iqamas)
-                self.assertEqual(jumas, ["First Prayer: 1:00 PM", f"Second Prayer: {extra}"])
+        iqama = dict(zip(PRAYERS, TIMES), jummah1="1:00 PM")
+        source = MasjidalSource(masjid_id="abc", timezone="America/Toronto", extra_jumas=["3:30 PM"])
+        iqamas, jumas, _ = self.parse(source, payload={"status": "success", "data": {"iqama": iqama}})
+        self.assert_times(iqamas)
+        self.assertEqual(jumas, ["First Prayer: 1:00 PM", "Second Prayer: 3:30 PM"])
 
         with self.assertRaisesRegex(Exception, "status: error, message: nope"):
-            self.parse(sources.AlfalahSource(), payload={"status": "error", "message": "nope"})
+            self.parse(source, payload={"status": "error", "message": "nope"})
+
+    def test_masjidal_widget(self):
+        source = sources.HICCSource()
+        self.assertTrue(source._url.endswith("/timings?start_date=2026-12-08&end_date=2026-12-08"))
+        self.assertEqual(source._headers["Origin"], "https://miltonmasjid.com")
+
+        def payload(**iqamah):
+            return {"data": {"timings": [{"iqamah": iqamah}]}}
+
+        iqama = dict(zip(PRAYERS, TIMES), jummah1="1:00 PM", jummah2="2:00 PM", jummah3="N/A")
+        iqamas, jumas, seconds = self.parse(source, payload=payload(**iqama))
+        self.assert_times(iqamas)
+        self.assertEqual(jumas, ["First Prayer: 1:00 PM", "Second Prayer: 2:00 PM"])
+        self.assertEqual(seconds, [utc(13, 0), utc(14, 0)])
+
+        for bad, error in [
+                ({"data": {"timings": []}}, "No timings for today"),
+                (payload(**dict(iqama, asr="N/A")), "for: asr"),
+                (payload(**dict(iqama, jummah1="N/A", jummah2="")), "No jumuah times")]:
+            with self.subTest(error), self.assertRaisesRegex(Exception, error):
+                self.parse(source, payload=bad)
 
     def test_tma(self):
         day_of_year = NOW.timetuple().tm_yday
         earlier = dict(zip(["fajr", "dhuhr", "asr", "maghrib", "isha"], TIMES))
         # today only changes Isha, the rest carries over from an earlier day
         days = {str(day_of_year - 3): earlier, str(day_of_year): {"isha": "8:00 PM"}}
-        jumas_payload = [{"timeDesc": "1:00 PM", "locationDesc": "Main hall"}]
-        for klass in [sources.MICSource, sources.ShalimarSource]:
+        jumas_payload = [{"timeDesc": "1:00 PM", "locationDesc": "Main hall"},
+                         {"timeDesc": "2:00 PM", "locationDesc": ""}]
+        for klass in [sources.AlfalahSource, sources.MICSource, sources.ShalimarSource]:
             with self.subTest(klass.__name__):
                 payload = {"masjid": {"iqamas": days, "jumas": jumas_payload}}
                 iqamas, jumas, seconds = self.parse(klass(), payload=payload)
                 self.assert_times(iqamas, TIMES[:4] + ["8:00 PM"])
-                self.assertEqual(jumas, ["1:00 PM - Main hall"])
-                self.assertEqual(seconds, [utc(13, 0)])
+                self.assertEqual(jumas, ["1:00 PM - Main hall", "2:00 PM"])
+                self.assertEqual(seconds, [utc(13, 0), utc(14, 0)])
 
     def test_tma_without_all_five_prayers(self):
         for days in [{}, {"5": {"fajr": "6:00 AM"}}]:
@@ -320,7 +342,8 @@ class TestBaseSource(SourceTestCase):
 
     def test_parsers_refuse_to_run_without_a_response(self):
         for klass in [sources.ArRehmanSource, sources.AlfalahSource, sources.MICSource,
-                      sources.DarulTaqwaSource, sources.AlEzzSource, sources.ISNACanadaSource]:
+                      sources.DarulTaqwaSource, sources.AlEzzSource, sources.ISNACanadaSource,
+                      sources.HICCSource]:
             with self.subTest(klass.__name__):
                 source = klass()
                 source._response = None

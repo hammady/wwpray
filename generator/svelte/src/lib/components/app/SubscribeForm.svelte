@@ -3,21 +3,44 @@
 	import { subscribeToMasjid } from '$lib/service';
 	import { toast } from '$lib/stores/toast';
 	import { TURNSTILE_SITE_KEY, renderTurnstile } from '$lib/turnstile';
-	import { onMount } from 'svelte';
+	import { onDestroy } from 'svelte';
 
 	export let sideInputElement: HTMLInputElement;
 
 	let turnstileElement: HTMLDivElement;
 	let turnstile: Awaited<ReturnType<typeof renderTurnstile>> | undefined;
 
-	onMount(async () => {
-		if (!TURNSTILE_SITE_KEY) return;
+	// Cloudflare counts every token it issues that the server never verifies, so the
+	// widget only runs while someone is signing up, not on every page view
+	let request: object | undefined;
+
+	const showTurnstile = async () => {
+		if (!TURNSTILE_SITE_KEY || request) return;
+		const current = (request = {});
 		try {
-			turnstile = await renderTurnstile(turnstileElement);
+			const widget = await renderTurnstile(turnstileElement);
+			// the panel may have been closed while the script was loading
+			if (request === current) turnstile = widget;
+			else widget.remove();
 		} catch {
-			toast.error('Could not load the human verification, please reload the page');
+			request = undefined;
+			toast.error('Could not load the human verification, please try again');
 		}
-	});
+	};
+
+	// a token can only be used once, so the next sign-up gets a new widget
+	const removeTurnstile = () => {
+		request = undefined;
+		turnstile?.remove();
+		turnstile = undefined;
+	};
+
+	const onPanelToggle = () => {
+		if (!sideInputElement.checked) removeTurnstile();
+	};
+	// adding the same listener again has no effect
+	$: sideInputElement?.addEventListener('change', onPanelToggle);
+	onDestroy(() => sideInputElement?.removeEventListener('change', onPanelToggle));
 
 	// Progressive Enhancement
 	// Works in case JS is enabled, otherwise the form will be submitted normally
@@ -35,6 +58,7 @@
 
 		const turnstileToken = turnstile?.getToken();
 		if (TURNSTILE_SITE_KEY && !turnstileToken) {
+			showTurnstile();
 			toast.error('Please complete the human verification');
 			return;
 		}
@@ -43,7 +67,7 @@
 
 		sideInputElement.checked = false;
 		form.reset();
-		turnstile?.reset();
+		removeTurnstile();
 	};
 </script>
 
@@ -65,6 +89,8 @@
 			id="email"
 			placeholder="Type your email here"
 			class="input input-bordered w-full"
+			on:focus={showTurnstile}
+			on:input={showTurnstile}
 		/>
 	</div>
 	<p class="text-sm">
