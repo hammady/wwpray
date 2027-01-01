@@ -82,6 +82,8 @@ Set it up once:
 2. Run `claude setup-token` on your own machine and save the result as a
    [repository secret](../../settings/secrets/actions/new) named
    `CLAUDE_CODE_OAUTH_TOKEN`. Each run uses a little of that Claude plan.
+   The token is valid for 1 year, so replace the secret before then. You can
+   revoke it at <https://claude.ai/settings/claude-code>.
 
 To open a pull request for a pushed branch:
 
