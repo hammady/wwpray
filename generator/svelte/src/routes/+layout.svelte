@@ -24,6 +24,7 @@
 	let message = data.message;
 
 	let sideInputElement: HTMLInputElement;
+	let showAbout = false;
 
 	onMount(() => {
 		const jumasRoute = GROUP_BY_ROUTES[EGroupBy.jumas];
@@ -50,6 +51,18 @@
 	<div slot="page" class="max-w-6xl px-6 py-12 mx-auto prose lg:px-8">
 		<h1 class="mb-3">{APP_NAME}</h1>
 		<div class="not-prose flex flex-wrap items-center gap-3 mb-6">
+			<button
+				type="button"
+				on:click={() => (showAbout = !showAbout)}
+				aria-expanded={showAbout}
+				aria-controls="about"
+				class="flex items-start gap-1.5 text-sm text-base-content/60 hover:text-base-content transition-colors"
+			>
+				<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true">
+					<path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" />
+				</svg>
+				<span>About us</span>
+			</button>
 			<a
 				href="https://github.com/hammady/wwpray"
 				target="_blank"
@@ -88,6 +101,25 @@
 			<label class="btn btn-primary btn-sm drawer-button ml-auto whitespace-nowrap" for={SUBSCRIPTION_SIDEOVER_ID}>
 				Get iqama change alerts
 			</label>
+		</div>
+		<div id="about" class="relative mb-6 rounded-lg border border-base-300 px-4 pr-12 text-sm" hidden={!showAbout}>
+			<button
+				type="button"
+				on:click={() => (showAbout = false)}
+				aria-label="Close about us"
+				class="btn btn-ghost btn-sm btn-circle not-prose absolute right-2 top-2"
+			>
+				✕
+			</button>
+			<p>
+				Every masjid has its own iqama schedule, and it can change every few days. {APP_NAME} gathers
+				the times from the masjids' websites so that you can see them all on one page, and emails you
+				when they change if you subscribe.
+			</p>
+			<p>
+				It is a free, open source project. If a time looks wrong or a masjid is missing, please send
+				us feedback.
+			</p>
 		</div>
 		<MasjidMap masjids={$masjids} showJumas={$page.url.pathname === GROUP_BY_ROUTES[EGroupBy.jumas]} />
 
