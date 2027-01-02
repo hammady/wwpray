@@ -27,10 +27,12 @@ module.exports = async (dataFilePath, destinationDir) => {
     "svelte",
     "package.json",
     "package-lock.json",
-    "node_modules",
   ]) {
     fs.cpSync(path.join(sourceDir, file), path.join(writableRootDir, file), { recursive: true });
   }
+  // The build only reads node_modules, so link to it: copying its thousands of
+  // files takes seconds on Lambda
+  fs.symlinkSync(path.join(sourceDir, "node_modules"), path.join(writableRootDir, "node_modules"), "dir");
 
   // Copy data files to be used by Svelte
   console.log(`Copying data file to svelte directory: ${svelteDir}...`);

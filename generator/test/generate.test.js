@@ -12,6 +12,7 @@ const fakes = {
     rmSync: record('rm'),
     mkdirSync: record('mkdir'),
     cpSync: record('cp'),
+    symlinkSync: record('symlink'),
   },
   child_process: { execFileSync: record('exec') },
 }
@@ -31,6 +32,12 @@ test('copies the sources, builds with vite in its own process and collects the s
 
   assert.ok(!calls.some(([name]) => name === 'rm'))
   assert.ok(copiedTo().includes('/tmp/generator/svelte/src/routes/notified.json'))
+
+  // node_modules is linked, not copied
+  assert.ok(!copiedTo().includes('/tmp/generator/node_modules'))
+  assert.deepStrictEqual(
+    calls.find(([name]) => name === 'symlink').slice(1),
+    [path.join(__dirname, '..', 'node_modules'), '/tmp/generator/node_modules', 'dir'])
 
   const exec = calls.findIndex(([name]) => name === 'exec')
   const [, command, args, options] = calls[exec]
