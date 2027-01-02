@@ -10,9 +10,10 @@ class PrayerTimeDisplaySource(HTMLSource):
     """The prayertimedisplay.com widget that masjid websites embed in an iframe."""
 
     def __init__(self, masjid_code, timezone):
+        # the host rowdahcentre.ca embeds, in place of www.prayertimedisplay.com/ptdp/ldt.php
         super().__init__("PrayerTimeDisplay", headers={
             "Accept": "text/html",
-        }, url=f"https://www.prayertimedisplay.com/ptdp/ldt.php?masjid={masjid_code}",
+        }, url=f"https://restless-frog-9831.taimur9009.workers.dev/?masjid={masjid_code}",
         timezone=timezone)
 
     def parse(self):
