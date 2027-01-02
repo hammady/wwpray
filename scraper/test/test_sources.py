@@ -139,6 +139,9 @@ class TestHTMLSources(SourceTestCase):
         ]) + "</table>"
 
     def test_rowdah(self):
+        self.assertEqual(sources.RowdahSource()._url,
+                         "https://restless-frog-9831.taimur9009.workers.dev/?masjid=RWC003")
+
         # the second time of a cell is tomorrow's
         iqamas, jumas, seconds = self.parse(
             sources.RowdahSource(), text=self.rowdah_html("4:47<br/><font>4:48</font>"))
